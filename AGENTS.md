@@ -1,9 +1,20 @@
 # Project rules
 
+## First priority: verify the original MVP
+Before changing the product, run and inspect the existing MVP with a disposable database (`npm run typecheck`, `npm test`, `npm run build`, `npm run dev`, and a browser smoke test). Read [the handover](docs/HANDOVER.md) and [product specification](docs/PRODUCT_SPEC.md). Apply [Unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky to UI changes: audit real screens, preserve FinCheck’s identity, use purposeful hierarchy and verify the result on mobile and desktop.
+
+## UX and user autonomy
+- Keep the four user-provided design references integral. Their implementation roles are in [DESIGN.md](DESIGN.md). Use Taste Skill, Hallmark and Unslop when redesigning; review authenticated and public pages at real desktop and mobile sizes.
+- Preserve addressable pages, safe sign-in redirects, and browser Back/Forward. Keep financial task forms on their own routes; use dialogs only for short confirmations and contextual interactions.
+- One Add transaction flow, dated monthly history, and direct Edit/Delete actions. Hide filters and manual internal transfer controls from primary workflows. Show extra review only for consequential changes.
+- Recommend allocations; do not enforce the recommended split. Users can customize, leave funds unallocated, edit and manage goals, and explicitly approve using protected savings. Record actual overspending with a disclosed uncovered amount rather than inventing funding.
+- Goal deletion releases its balance to unallocated funds and preserves historical records. Archiving keeps savings reserved. Walkthroughs and skippable onboarding are replayable without resetting financial or learning data.
+- Prefer plain bilingual terms, accessible dialogs and immediate balance refresh. Preserve curated, sourced lessons and optional Qwen, including accurate product guidance.
+
 ## Architecture
 - React and TypeScript frontend; Express API; SQLite on the server. Keep financial calculations pure and shared in `shared/finance.ts`.
-- All money is a nonnegative safe integer in Indonesian rupiah. No floating point currency storage. Allocation totals must equal the income event amount.
-- Essential obligations, including minimum debt payments, precede emergency savings, goals, and discretionary spending. Shortfalls must be explicit; never promise that insufficient income can be fixed by budgeting.
+- Money inputs and reserves are nonnegative safe integers in Indonesian rupiah. No floating-point currency storage. An income receipt is conserved across approved allocations, unallocated funds and coverage of previous uncovered spending. Recorded net funds may be negative; allocation buckets may not.
+- Essential obligations, including minimum debt payments, are first in recommendations. Explicit reservations remain protected. Explain essential shortfalls and let users choose a valid split; never promise budgeting can fix insufficient income.
 - Existing envelope balances reduce funding needs. Record one income event and its allocations atomically. Repeated confirmation must be idempotent.
 - Each persisted financial resource belongs to a user. Derive ownership from the session, never a client-supplied user ID.
 
@@ -36,7 +47,7 @@ Preserve the distinction between accounts and people, deposits and wealth, surve
 
 ## V2 ledger, education and providers
 - Financial operations must reconcile the continuous ledger with materialized envelopes before and after a command. Monthly views never reset anything. Separate actual date from creation/update timestamps; use Jakarta explicitly.
-- Preserve exact historical deltas/snapshots and audit corrections. Preview without mutation, confirm against revisions, reject invalid reversals and protected reserve spending, and never silently move emergency/goal funds.
+- Preserve historical snapshots and audit before/after corrections. Preview without mutation, confirm against revisions, reject invalid changes, and never silently move protected funds. Record any balancing adjustment as zero-sum internal activity.
 - Bills have separate funding and payment status. Reservations are a subset of essentials; linked payments reduce outstanding obligations once. Recurrence retains original anchors and stable instance IDs.
 - Keep lesson/question IDs and quiz meaning across locales. Expand `shared/education.ts` and both education-v2 catalogs; keep legacy exports/API IDs compatible. Reference verification requires opening and inspecting the direct source; pending is never verified.
 - Numeric shorthand extraction must be validated against input evidence. No model-generated balance or amount becomes authoritative. All providers use one orchestration layer; bounded, read-only tool execution derives identity from the session.

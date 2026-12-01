@@ -30,6 +30,7 @@ export type Transaction = {
 export function vector(state: Snapshot): Deltas {
   return {
     ...state.balances,
+    uncovered: -(state.uncovered ?? 0),
     ...Object.fromEntries(state.goals.map((g) => ["goal:" + g.id, g.saved])),
   };
 }
@@ -44,23 +45,30 @@ export function difference(after: Deltas, before: Deltas): Deltas {
 export function applyDeltas(state: Snapshot, deltas: Deltas) {
   for (const [key, value] of Object.entries(deltas)) {
     if (!Number.isSafeInteger(value)) throw new DomainError("VALIDATION_ERROR");
-    if (key.startsWith("goal:")) {
+    if (value === 0) continue;
+    if (key === "uncovered") {
+      const amount = (state.uncovered ?? 0) - value;
+      if (!Number.isSafeInteger(amount) || amount < 0)
+        throw new DomainError("RECONCILIATION_REQUIRED", 409);
+      state.uncovered = amount;
+    } else if (key.startsWith("goal:")) {
       const goal = state.goals.find((g) => g.id === key.slice(5));
-      if (!goal) throw new DomainError("GOAL_NOT_FOUND", 404);
+      if (!goal || (value > 0 && goal.status === "deleted"))
+        throw new DomainError("GOAL_NOT_FOUND", 404);
       if (goal.saved + value < 0)
         throw new DomainError("RECONCILIATION_REQUIRED", 409);
       if (goal.saved + value > MAX_MONEY)
         throw new DomainError("BALANCE_LIMIT");
       goal.saved += value;
     } else {
-      if (!["essentials", "emergency", "flexible"].includes(key))
+      if (!["essentials", "emergency", "flexible", "unallocated"].includes(key))
         throw new DomainError("VALIDATION_ERROR");
       const envelope = key as keyof Snapshot["balances"];
-      if (state.balances[envelope] + value < 0)
+      const balance = state.balances[envelope] ?? 0;
+      if (balance + value < 0)
         throw new DomainError("RECONCILIATION_REQUIRED", 409);
-      if (state.balances[envelope] + value > MAX_MONEY)
-        throw new DomainError("BALANCE_LIMIT");
-      state.balances[envelope] += value;
+      if (balance + value > MAX_MONEY) throw new DomainError("BALANCE_LIMIT");
+      state.balances[envelope] = balance + value;
     }
   }
 }
@@ -232,15 +240,26 @@ export function recordFinancialCommand(
   at: string,
 ) {
   const deltas = difference(vector(after), vector(before));
-  if (!["income", "movement", "transfer", "profile"].includes(kind)) return;
+  if (
+    ![
+      "income",
+      "movement",
+      "transfer",
+      "profile",
+      "allocation",
+      "goal-funds",
+      "goal-status",
+    ].includes(kind)
+  )
+    return;
   const total = sum(deltas);
-  if (kind === "profile" && total === 0) return;
+  if (!Object.keys(deltas).length) return;
   const type =
     kind === "income"
       ? "income"
       : kind === "movement"
         ? "expense"
-        : kind === "transfer"
+        : kind !== "profile"
           ? "transfer"
           : "adjustment";
   const transactionDate = body.transactionDate ?? today();
@@ -250,7 +269,15 @@ export function recordFinancialCommand(
     event_id: eventId,
     kind: type,
     amount:
-      type === "expense" ? -total : type === "transfer" ? body.amount : total,
+      type === "expense"
+        ? -total
+        : type === "transfer"
+          ? sum(
+              Object.fromEntries(
+                Object.entries(deltas).filter(([, n]) => n > 0),
+              ),
+            )
+          : total,
     description: payload.source ?? payload.note ?? "",
     category:
       body.category ??
@@ -263,7 +290,10 @@ export function recordFinancialCommand(
     created_at: at,
     updated_at: at,
     estimated_date: 0,
-    deltas,
+    deltas:
+      type === "expense" && payload.funding
+        ? { [payload.funding]: deltas[payload.funding] ?? 0, ...deltas }
+        : deltas,
     plan: payload.plan,
     bill_instance_id: body.billInstanceId ?? null,
     reservation_used: payload.reservationUsed ?? 0,

@@ -7,6 +7,7 @@ import {
   educationCalculation,
 } from "../../shared/education";
 import { VError, code, money } from "./TransactionsV2";
+import { Link } from "../routes";
 export function EducationV2({
   completedLessons,
   refresh,
@@ -20,7 +21,7 @@ export function EducationV2({
 }) {
   const locale = useLocale(),
     lessons = getEducationCatalog(locale),
-    [selected, setSelected] = useState(initialLesson),
+    selected = initialLesson,
     [recommended, setRecommended] = useState<string[]>([]),
     [answers, setAnswers] = useState<Record<string, number>>({}),
     [result, setResult] = useState<any>(null),
@@ -37,12 +38,6 @@ export function EducationV2({
       active = false;
     };
   }, [locale, completedLessons]);
-  function select(id: string) {
-    setSelected(id);
-    setAnswers({});
-    setResult(null);
-    setError("");
-  }
   async function quiz(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -75,10 +70,11 @@ export function EducationV2({
             {lessons
               .filter((l) => l.path === path)
               .map((l) => (
-                <button
+                <Link
                   className={selected === l.id ? "selected" : ""}
                   key={l.id}
-                  onClick={() => select(l.id)}
+                  href={`/learn/${l.id}`}
+                  aria-current={selected === l.id ? "page" : undefined}
                 >
                   <span>
                     <strong>{l.title}</strong>
@@ -87,7 +83,7 @@ export function EducationV2({
                       {completedLessons.includes(l.id) ? "✓" : ""}
                     </small>
                   </span>
-                </button>
+                </Link>
               ))}
           </section>
         ))}
@@ -175,13 +171,10 @@ export function EducationV2({
             <span>{done ? t("edu.complete") : t("edu.retry")}</span>
           </p>
         )}
-        <button
-          className="text-button below"
-          onClick={() => select(lesson.next)}
-        >
+        <Link className="text-button below" href={`/learn/${lesson.next}`}>
           {t("edu.nextLesson")}:{" "}
           {lessons.find((l) => l.id === lesson.next)?.title}
-        </button>
+        </Link>
         <details className="lesson-reference">
           <summary>{t("edu.references")}</summary>
           <p>{t("edu.sourceNote")}</p>

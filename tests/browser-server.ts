@@ -64,13 +64,16 @@ const providerFetch = (async (_url: unknown, init: RequestInit) => {
     ],
   });
 }) as typeof fetch;
-const db = openDb("./output/fincheck-provider-fixture.sqlite");
+const db = openDb(
+  process.env.DATABASE_PATH ?? "./output/fincheck-provider-fixture.sqlite",
+);
 const app = createApp(db, { qwenKey: "test-fixture-only", providerFetch });
 app.use(express.static(resolve("dist")));
 app.get("/{*path}", (_req, res) => res.sendFile(resolve("dist/index.html")));
-const server = app.listen(3003, "127.0.0.1", () =>
+const port = Number(process.env.PORT ?? 3003);
+const server = app.listen(port, "127.0.0.1", () =>
   console.log(
-    "FinCheck QA fixture at http://127.0.0.1:3003 — mocked provider, no external AI requests",
+    `FinCheck QA fixture at http://127.0.0.1:${port} — mocked provider, no external AI requests`,
   ),
 );
 for (const signal of ["SIGINT", "SIGTERM"])

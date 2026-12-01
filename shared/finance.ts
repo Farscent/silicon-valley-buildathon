@@ -8,6 +8,21 @@ export function financialText(
   return (locale === "en-US" ? enFinance : idFinance)[key];
 }
 export const MAX_MONEY = 1_000_000_000_000;
+export const suggestFunding = (category: string) =>
+  [
+    "food",
+    "rent",
+    "transport",
+    "utilities",
+    "education",
+    "debt",
+    "family",
+    "essentials",
+  ].includes(category)
+    ? "essentials"
+    : category === "medical"
+      ? "emergency"
+      : "flexible";
 export type Profile = {
   name: string;
   incomeType: "irregular" | "monthly";
@@ -22,13 +37,21 @@ export type Goal = {
   saved: number;
   deadline: string;
   priority: number;
+  description?: string;
+  status?: "active" | "completed" | "archived" | "deleted";
 };
 export type Balances = {
   essentials: number;
   emergency: number;
   flexible: number;
+  unallocated?: number;
 };
-export type Snapshot = { profile: Profile; balances: Balances; goals: Goal[] };
+export type Snapshot = {
+  profile: Profile;
+  balances: Balances;
+  goals: Goal[];
+  uncovered?: number;
+};
 export type Allocation = {
   essentials: number;
   emergency: number;
@@ -40,6 +63,8 @@ export type Allocation = {
   starterTarget: number;
   days: number;
   total: number;
+  unallocated?: number;
+  covered?: number;
 };
 export const rupiah = (n: number) =>
   new Intl.NumberFormat("id-ID", {
@@ -113,10 +138,11 @@ export function allocate(
   const goalBudget = Math.floor((remaining * goalPercent) / 100);
   let goalRemaining = goalBudget;
   const goals = [...state.goals]
+    .filter((g) => !g.status || g.status === "active")
     .sort(
       (a, b) =>
         a.priority - b.priority ||
-        a.deadline.localeCompare(b.deadline) ||
+        (a.deadline || "9999").localeCompare(b.deadline || "9999") ||
         a.id.localeCompare(b.id),
     )
     .map((g) => {

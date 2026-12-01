@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { State } from "./app.ts";
 import { monthlySummary } from "./ledger.ts";
 import { bills, planContext } from "./obligations.ts";
+import { incomeRecommendation } from "./autonomy.ts";
 import { today, addDays } from "../shared/dates.ts";
 import { MAX_MONEY } from "../shared/finance.ts";
 import {
@@ -69,7 +70,13 @@ export function userTools(
         },
       };
       return {
-        plan: planContext(db, userId, scenario, input.amount, input.days).plan,
+        plan: incomeRecommendation(
+          db,
+          userId,
+          scenario,
+          input.amount,
+          input.days,
+        ).plan,
       };
     }
     if (!names.includes(name as (typeof names)[number]))
@@ -96,7 +103,9 @@ export function userTools(
       ).plan.shortfall;
       const availableForPurchase = Math.max(
         0,
-        state.balances.flexible - essentialFundingShortfall,
+        state.balances.flexible -
+          essentialFundingShortfall -
+          (state.uncovered ?? 0),
       );
       return {
         readOnly: true,
@@ -140,12 +149,14 @@ export function userTools(
         target: state.profile.monthlyEssentials * state.profile.emergencyMonths,
       };
     if (name === "goal_progress")
-      return state.goals.map((g) => ({
-        target: g.target,
-        saved: g.saved,
-        deadline: g.deadline,
-        priority: g.priority,
-      }));
+      return state.goals
+        .filter((g) => g.status !== "deleted")
+        .map((g) => ({
+          target: g.target,
+          saved: g.saved,
+          deadline: g.deadline,
+          priority: g.priority,
+        }));
     if (name === "verified_plan") {
       const { plan, context } = planContext(
         db,

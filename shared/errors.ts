@@ -1,6 +1,22 @@
 import type { Locale } from "./locale.ts";
 // Stable codes are transport identifiers; display messages never become database identifiers.
 export const errorMessages = {
+  ALLOCATION_EXCEEDS_FUNDS: [
+    "Alokasi melebihi dana yang tersedia.",
+    "The allocation exceeds available funds.",
+  ],
+  ACKNOWLEDGE_PLAN: [
+    "Tinjau dampaknya sebelum menyimpan.",
+    "Review the impact before saving.",
+  ],
+  APPROVE_PROTECTED: [
+    "Setujui penggunaan tabungan ini terlebih dahulu.",
+    "Approve using these savings first.",
+  ],
+  ACCEPT_UNCOVERED: [
+    "Setujui pencatatan pengeluaran yang belum tertutup.",
+    "Approve recording the uncovered expense.",
+  ],
   SERVER_VERSION_MISMATCH: [
     "Versi server FinCheck belum sesuai. Hentikan proses FinCheck lama, jalankan npm run dev dari folder proyek ini, lalu muat ulang halaman.",
     "The FinCheck backend is out of date. Stop the old FinCheck process, run npm run dev from this project, then reload the page.",
@@ -22,8 +38,8 @@ export const errorMessages = {
     "The link is invalid or expired. Request a new link.",
   ],
   RECONCILIATION_REQUIRED: [
-    "Koreksi ini melebihi dana yang tersedia. Tinjau dan pindahkan alokasi yang terpengaruh sebelum mencoba lagi.",
-    "This correction exceeds available funds. Review and explicitly reallocate affected reserves before retrying.",
+    "Dana belum cukup untuk perubahan ini. Sesuaikan alokasi lalu coba lagi.",
+    "There are not enough funds for this change. Adjust your allocation and try again.",
   ],
   RESERVED_FUNDS: [
     "Dana ini dicadangkan untuk tagihan. Ubah cadangan terlebih dahulu.",

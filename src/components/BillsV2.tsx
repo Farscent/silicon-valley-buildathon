@@ -5,21 +5,29 @@ import { api } from "../api";
 import { t, useLocale } from "../i18n";
 import { today, addDays } from "../../shared/dates";
 import { MonthControl, VField, VError, code, money } from "./TransactionsV2";
+import { Plus } from "lucide-react";
+import { Link, navigate } from "../routes";
+import { useWrite } from "./UX";
 
 export function BillsV2({
   revision,
   refresh,
   offline,
   state,
+  monthQuery,
 }: {
   revision: number;
   refresh: () => Promise<void>;
   offline: boolean;
   state: Snapshot & { safeToSpend: number };
+  monthQuery?: string | null;
 }) {
   const locale = useLocale();
-  const [month, setMonth] = useState(today().slice(0, 7)),
-    [data, setData] = useState<any>(null),
+  const month =
+    monthQuery && /^(19\d\d|20\d\d|2100)-(0[1-9]|1[0-2])$/.test(monthQuery)
+      ? monthQuery
+      : today().slice(0, 7);
+  const [data, setData] = useState<any>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [commandId, setCommandId] = useState(crypto.randomUUID());
@@ -47,19 +55,6 @@ export function BillsV2({
       setBusy(false);
     }
   }
-  function create(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    void write("/bills", {
-      name: f.get("name"),
-      amount: Number(f.get("amount")),
-      category: f.get("category"),
-      frequency: f.get("frequency"),
-      startDate: f.get("startDate"),
-      priority: Number(f.get("priority")),
-      commandId,
-    });
-  }
   function preferences(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -72,8 +67,22 @@ export function BillsV2({
     });
   }
   return (
-    <section className="panel below">
-      <h2>{t("v2.bills")}</h2>
+    <section className="panel studio-bills">
+      <div className="ux-row">
+        <MonthControl
+          month={month}
+          setMonth={(m) => navigate(`/bills?month=${m}`, { keepScroll: true })}
+        />
+        {!offline && (
+          <Link
+            className="button primary"
+            href={`/bills/new?from=${encodeURIComponent(`/bills?month=${month}`)}`}
+          >
+            <Plus size={18} />
+            {t("v2.addBill")}
+          </Link>
+        )}
+      </div>
       <VError error={error} />
       {data && (
         <>
@@ -143,23 +152,24 @@ export function BillsV2({
               </button>
             </form>
           </details>
-          <MonthControl month={month} setMonth={setMonth} />
-          <h3>{t("v2.monthlyRecords")}</h3>
-          <dl className="ledger-summary">
-            {[
-              "income",
-              "expenses",
-              "netCashFlow",
-              "savingsAllocations",
-              "emergencyContributions",
-              "goalContributions",
-            ].map((key) => (
-              <div key={key}>
-                <dt>{t(`v2.${key}`)}</dt>
-                <dd>{money(data.summary[key])}</dd>
-              </div>
-            ))}
-          </dl>
+          <details>
+            <summary>{t("v2.monthlyRecords")}</summary>
+            <dl className="ledger-summary">
+              {[
+                "income",
+                "expenses",
+                "netCashFlow",
+                "savingsAllocations",
+                "emergencyContributions",
+                "goalContributions",
+              ].map((key) => (
+                <div key={key}>
+                  <dt>{t(`v2.${key}`)}</dt>
+                  <dd>{money(data.summary[key])}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
           <details>
             <summary>{t("v2.currentReserves")}</summary>
             <p>
@@ -171,11 +181,13 @@ export function BillsV2({
             <p>
               {t("v2.safeToSpend")}: {money(state.safeToSpend)}
             </p>
-            {state.goals.map((goal) => (
-              <p key={goal.id}>
-                {goal.name}: {money(goal.saved)} / {money(goal.target)}
-              </p>
-            ))}
+            {state.goals
+              .filter((goal) => goal.status !== "deleted")
+              .map((goal) => (
+                <p key={goal.id}>
+                  {goal.name}: {money(goal.saved)} / {money(goal.target)}
+                </p>
+              ))}
           </details>
           <p className="fine">{t("v2.billNote")}</p>
           {!data.monthlyBills.length && <p>{t("v2.noBills")}</p>}
@@ -307,12 +319,40 @@ export function BillsV2({
           ))}
         </>
       )}
-      <details className="below">
-        <summary>{t("v2.addBill")}</summary>
-        <form
-          onSubmit={create}
-          onChange={() => setCommandId(crypto.randomUUID())}
-        >
+    </section>
+  );
+}
+
+export function BillForm({
+  refresh,
+  offline,
+  done,
+  close,
+}: {
+  refresh: () => Promise<void>;
+  offline: boolean;
+  done: () => void;
+  close: () => void;
+}) {
+  const { write, run, busy, error } = useWrite(refresh, done);
+  function create(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    void run(() =>
+      write("/bills", {
+        name: f.get("name"),
+        amount: Number(f.get("amount")),
+        category: f.get("category"),
+        frequency: f.get("frequency"),
+        startDate: f.get("startDate"),
+        priority: Number(f.get("priority")),
+      }),
+    );
+  }
+  return (
+    <section className="panel ux-form-page" aria-label={t("v2.addBill")}>
+      <div className="ux-sheet-body">
+        <form className="ux-form" onSubmit={create}>
           <div className="form-grid">
             <VField label="billName">
               <input name="name" maxLength={80} required />
@@ -374,11 +414,22 @@ export function BillsV2({
               />
             </VField>
           </div>
-          <button className="button primary" disabled={busy || offline}>
-            {t("v2.addBill")}
-          </button>
+          <VError error={error} />
+          <div className="ux-actions">
+            <button
+              type="button"
+              className="button secondary"
+              onClick={close}
+              disabled={busy}
+            >
+              {t("ux.cancel")}
+            </button>
+            <button className="button primary" disabled={busy || offline}>
+              {t("v2.addBill")}
+            </button>
+          </div>
         </form>
-      </details>
+      </div>
     </section>
   );
 }

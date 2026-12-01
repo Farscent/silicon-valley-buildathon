@@ -2,6 +2,8 @@
 
 Handover date: **2026-12-01**. Target repository: https://github.com/Farscent/silicon-valley-buildathon. This document describes the implementation on disk and dated verification, not a claim of public deployment. Read [AGENTS.md](../AGENTS.md) before modifying the application.
 
+Start with [handover 2](handover2.md) for the latest delivered work and the Learn-first roadmap. The [product specification](PRODUCT_SPEC.md), [accounting rules](FINANCIAL_ACCOUNTING.md) and [UX implementation report](UX_IMPLEMENTATION_REPORT.md) explain current behavior. The original workflow descriptions and verification below are kept as baseline evidence.
+
 ## Product and feature scope
 
 FinCheck helps users turn received income into an essentials-first financial plan. Its five pillars are adaptive planning, resilience, goals, contextual education and AI assistance. The [numbered inventory](FEATURE_INVENTORY.md) defines **30 major capability groups**, including conditional email and AI capabilities. Ten bilingual lessons, four paths, 30 questions and five calculator types are content within that count.
@@ -14,7 +16,7 @@ The application records planning funds; it does not connect to bank accounts, ho
 |---|---|---|
 | UI | `src/App.tsx`, `src/components/` | Authentication, onboarding, dashboard, goals, forms and navigation |
 | V2 views | `TransactionsV2.tsx`, `BillsV2.tsx`, `EducationV2.tsx` | Archive/corrections, planning/bills and learning |
-| HTTP client | `src/api.ts`, `shared/api-version.ts` | JSON/status/body validation, timeouts, localized errors, API contract version 2 |
+| HTTP client | `src/api.ts`, `shared/api-version.ts` | JSON/status/body validation, timeouts, localized errors, API contract version 3 |
 | API and authentication | `server/app.ts`, `server/account-recovery.ts` | Sessions, authorization, validated routes, reset/verification |
 | Persistence | `server/db.ts`, `server/domain.ts`, `server/ledger.ts` | SQLite schema/migrations, atomic commands, continuous ledger and audit |
 | Deterministic finance | `shared/finance.ts`, `server/obligations.ts`, `server/v2.ts` | Allocation, obligations, protected reservations and reporting |

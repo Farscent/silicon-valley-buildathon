@@ -1,6 +1,7 @@
 import type { Express, Request } from "express";
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
+import { cashFlowYear } from "./analytics.ts";
 import { randomUUID } from "node:crypto";
 import type { State } from "./app.ts";
 import { MAX_MONEY, explain } from "../shared/finance.ts";
@@ -14,7 +15,15 @@ import {
   difference,
   sum,
   type Transaction,
+  insertTransaction,
 } from "./ledger.ts";
+import {
+  allocationWarnings,
+  expenseFunding,
+  fundingCategory,
+  restoreExpense,
+  reverseIncome,
+} from "./autonomy.ts";
 import {
   bills,
   instance,
@@ -55,6 +64,9 @@ const category = z.enum([
   "debt",
   "family",
   "subscription",
+  "medical",
+  "entertainment",
+  "shopping",
   "other",
   "transfer",
   "opening_balance",
@@ -69,12 +81,14 @@ const edit = z
     category,
     amount: money.optional(),
     kind: z.enum(["income", "expense"]).optional(),
-    envelope: z
-      .enum(["essentials", "emergency", "flexible", "goal"])
-      .optional(),
+    envelope: fundingCategory.optional(),
     goalId: id.optional(),
     days: z.number().int().min(1).max(365).optional(),
     void: z.boolean().default(false),
+    adaptive: z.boolean().optional(),
+    approveProtected: z.boolean().optional(),
+    acceptUncovered: z.boolean().optional(),
+    acceptImpact: z.boolean().optional(),
   })
   .strict();
 export function installV2(
@@ -86,6 +100,7 @@ export function installV2(
     userId: string,
     input: z.infer<typeof edit>,
     state: State,
+    preview = false,
   ) {
     const old = transactions(db, userId).find(
       (t) => t.id === input.transactionId,
@@ -101,6 +116,7 @@ export function installV2(
       ? instance(db, userId, old.bill_instance_id)
       : undefined;
     const before = vector(state);
+    const baseline = input.adaptive ? structuredClone(state) : null;
     const kind = input.kind ?? old.kind,
       amount = input.amount ?? old.amount;
     if (
@@ -109,7 +125,9 @@ export function installV2(
     )
       throw new DomainError("RECONCILIATION_REQUIRED", 409);
     const oldEnvelope =
-      Object.keys(old.deltas).find((k) => old.deltas[k] < 0) ?? "essentials";
+      Object.keys(old.deltas).find(
+        (k) => k !== "uncovered" && old.deltas[k] <= 0,
+      ) ?? "essentials";
     const nextEnvelope =
       input.envelope === "goal"
         ? "goal:" + input.goalId
@@ -132,12 +150,38 @@ export function installV2(
       voided: input.void ? 1 : 0,
     };
     if (financial) {
-      applyDeltas(
-        state,
-        Object.fromEntries(
-          Object.entries(old.deltas).map(([key, value]) => [key, -value]),
-        ),
-      );
+      const adaptiveIncome =
+        input.adaptive && old.kind === "income" && kind === "income";
+      const covered =
+        adaptiveIncome && !input.void && amount > old.amount
+          ? Math.min(state.uncovered ?? 0, amount - old.amount)
+          : 0;
+      if (adaptiveIncome) {
+        if (input.void || amount < old.amount)
+          applyDeltas(
+            state,
+            reverseIncome(
+              db,
+              userId,
+              state,
+              old.deltas,
+              old.amount - (input.void ? 0 : amount),
+            ),
+          );
+        else
+          applyDeltas(state, {
+            unallocated: amount - old.amount - covered,
+            uncovered: covered,
+          });
+      } else if (old.kind === "expense") {
+        restoreExpense(state, old.deltas);
+      } else
+        applyDeltas(
+          state,
+          Object.fromEntries(
+            Object.entries(old.deltas).map(([key, value]) => [key, -value]),
+          ),
+        );
       db.prepare(
         "UPDATE transactions SET voided=1 WHERE id=? AND user_id=?",
       ).run(old.id, userId);
@@ -159,7 +203,21 @@ export function installV2(
       let deltas: Record<string, number> = {},
         plan = old.plan;
       if (!input.void) {
-        if (kind === "income") {
+        if (adaptiveIncome) {
+          deltas = { ...old.deltas };
+          if (amount > old.amount) {
+            deltas.unallocated =
+              (deltas.unallocated ?? 0) + amount - old.amount - covered;
+            if (covered) deltas.uncovered = (deltas.uncovered ?? 0) + covered;
+          } else {
+            let reduction = old.amount - amount;
+            for (const key of Object.keys(deltas).reverse()) {
+              const removed = Math.min(reduction, Math.max(0, deltas[key]));
+              deltas[key] -= removed;
+              reduction -= removed;
+            }
+          }
+        } else if (kind === "income") {
           const result = planContext(
             db,
             userId,
@@ -184,9 +242,27 @@ export function installV2(
               throw new DomainError("RESERVED_FUNDS", 409);
             const original = payment(db, userId, old.bill_instance_id, amount);
             reservationUsed = Math.min(original.reserved, amount);
+          } else if (input.adaptive) {
+            const funding = expenseFunding(
+              db,
+              userId,
+              state,
+              nextEnvelope,
+              amount,
+            );
+            if (
+              !preview &&
+              (nextEnvelope === "emergency" ||
+                nextEnvelope.startsWith("goal:")) &&
+              !input.approveProtected
+            )
+              throw new DomainError("APPROVE_PROTECTED", 409);
+            if (!preview && funding.uncovered > 0 && !input.acceptUncovered)
+              throw new DomainError("ACCEPT_UNCOVERED", 409);
+            deltas = funding.deltas;
           }
         } else throw new DomainError("RECONCILIATION_REQUIRED", 409);
-        applyDeltas(state, deltas);
+        if (!adaptiveIncome) applyDeltas(state, deltas);
       }
       next = {
         ...next,
@@ -199,6 +275,41 @@ export function installV2(
       };
     }
     ensureReservations(db, userId, state);
+    const change = difference(vector(state), before);
+    const warnings = baseline
+      ? allocationWarnings(db, userId, baseline, state)
+      : null;
+    if (
+      input.adaptive &&
+      old.kind === "income" &&
+      !preview &&
+      !input.acceptImpact &&
+      ((change.uncovered ?? 0) < 0 ||
+        (warnings &&
+          (warnings.emergency || warnings.essentials || warnings.goals.length)))
+    )
+      throw new DomainError("ACKNOWLEDGE_PLAN", 409);
+    const expected = difference(next.voided ? {} : next.deltas, old.deltas);
+    const adjustment = difference(change, expected);
+    if (sum(adjustment) !== 0) throw new DomainError("LEDGER_MISMATCH", 409);
+    if (Object.keys(adjustment).length)
+      insertTransaction(db, {
+        id: randomUUID(),
+        user_id: userId,
+        event_id: null,
+        kind: "transfer",
+        category: "transfer",
+        description: "",
+        amount: Object.values(adjustment)
+          .filter((n) => n > 0)
+          .reduce((s, n) => s + n, 0),
+        deltas: adjustment,
+        transaction_date: today(),
+        created_at: next.updated_at,
+        updated_at: next.updated_at,
+        estimated_date: 0,
+        bill_instance_id: null,
+      });
     db.prepare(
       "UPDATE transactions SET kind=?,amount=?,description=?,category=?,transaction_date=?,updated_at=?,estimated_date=0,version=?,voided=?,deltas=?,plan=?,reservation_used=?,bill_instance_id=? WHERE id=? AND user_id=?",
     ).run(
@@ -222,7 +333,8 @@ export function installV2(
       next,
       before,
       after: vector(state),
-      change: difference(vector(state), before),
+      change,
+      warnings,
       recordedFundsChange: sum(vector(state)) - sum(before),
       outstandingBills: bills(db, userId, today(), addDays(today(), 365)),
       billImpact: billBefore
@@ -234,6 +346,15 @@ export function installV2(
       requiresNewPlan: true,
     };
   }
+  app.get("/api/analytics", (req: Req, res) => {
+    const year = z.coerce
+      .number()
+      .int()
+      .min(1900)
+      .max(2100)
+      .parse(req.query.year ?? today().slice(0, 4));
+    res.json(cashFlowYear(db, req.userId!, year));
+  });
   app.get("/api/transactions", (req: Req, res) => {
     const query = z
       .object({
@@ -242,7 +363,15 @@ export function installV2(
           .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
           .refine((v) => validDate(v + "-01")),
         type: z
-          .enum(["all", "income", "expense", "transfer", "adjustment"])
+          .enum([
+            "all",
+            "income",
+            "expense",
+            "transfer",
+            "adjustment",
+            "cash",
+            "activity",
+          ])
           .default("all"),
         category: z.string().max(40).optional(),
         search: z.string().max(160).default(""),
@@ -259,7 +388,12 @@ export function installV2(
     const summary = monthlySummary(db, req.userId!, query.month);
     let selected = summary.transactions.filter(
       (t) =>
-        (query.type === "all" || t.kind === query.type) &&
+        (query.type === "all" ||
+          t.kind === query.type ||
+          (query.type === "cash" &&
+            (t.kind === "income" || t.kind === "expense")) ||
+          (query.type === "activity" &&
+            (t.kind === "transfer" || t.kind === "adjustment"))) &&
         (!query.category || t.category === query.category) &&
         (!query.from || t.transaction_date >= query.from) &&
         (!query.to || t.transaction_date <= query.to) &&
@@ -317,7 +451,7 @@ export function installV2(
     const input = edit.parse(req.body);
     db.exec("SAVEPOINT correction_preview");
     try {
-      res.json(correction(req.userId!, input, load(req.userId!)));
+      res.json(correction(req.userId!, input, load(req.userId!), true));
     } finally {
       db.exec("ROLLBACK TO correction_preview");
       db.exec("RELEASE correction_preview");

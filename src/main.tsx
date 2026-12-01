@@ -7,6 +7,8 @@ import "@fontsource/plus-jakarta-sans/latin-700.css";
 import "@fontsource/plus-jakarta-sans/latin-800.css";
 import App from "./App";
 import "./style.css";
+import "./studio.css";
+import "./finance-ui.css";
 import { initializeLocale } from "./i18n";
 import { installValidation } from "./i18n/validation";
 initializeLocale();

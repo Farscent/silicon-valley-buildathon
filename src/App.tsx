@@ -29,6 +29,12 @@ import {
   X,
   Minus,
   Menu,
+  ReceiptText,
+  MessageCircle,
+  ChartNoAxesCombined,
+  CalendarDays,
+  ArrowUpRight,
+  ArrowLeft,
 } from "lucide-react";
 import {
   allocate,
@@ -45,12 +51,45 @@ import { t, getLocale, useLocale, setLocale, hasTranslation } from "./i18n";
 import { formatDate, formatMoney, type Locale } from "../shared/locale";
 import { Logo as Brand } from "./components/Logo";
 import { LanguageSwitcher } from "./components/LanguageSwitcher";
-import { TransactionsV2 } from "./components/TransactionsV2";
+import {
+  TransactionsV2,
+  TransactionSheet,
+  RoutedTransactionEditor,
+  type EntryDraft,
+} from "./components/TransactionsV2";
+import {
+  HomeView,
+  InlineAllocationEditor,
+  PlanView,
+} from "./components/MoneyPlan";
+import { GoalView, GoalSheet } from "./components/GoalView";
+import {
+  Setup,
+  HelpView,
+  Walkthrough,
+  guideAnchor,
+  type FirstAction,
+} from "./components/Guide";
 import { AccountRecovery } from "./components/AccountRecovery";
 import { EducationV2 } from "./components/EducationV2";
-import { BillsV2 } from "./components/BillsV2";
+import { BillForm, BillsV2 } from "./components/BillsV2";
 import { today } from "../shared/dates";
 import { NaturalEntry } from "./components/NaturalEntry";
+import {
+  Link,
+  navigate,
+  nextDestination,
+  pathFor,
+  publicPages,
+  returnTo,
+  useLocation,
+  type Destination,
+} from "./routes";
+import { Landing, PublicLayout } from "./components/PublicPages";
+import { Analytics } from "./components/Analytics";
+import { getEducationCatalog } from "../shared/education";
+import { VError } from "./components/UX";
+import { WorkspaceSearch } from "./components/WorkspaceSearch";
 type EventRecord = {
   id: string;
   kind: string;
@@ -58,6 +97,7 @@ type EventRecord = {
   payload: any;
 };
 type State = Snapshot & {
+  demoScenario?: "student";
   onboarded: boolean;
   revision: number;
   completedLessons: string[];
@@ -67,6 +107,8 @@ type State = Snapshot & {
   accountId: string;
   safeToSpend: number;
   essentialFundingShortfall: number;
+  guideFinished?: boolean;
+  latestGoalPace?: { days: number; amounts: Record<string, number> } | null;
 };
 type Page =
   | "overview"
@@ -76,16 +118,24 @@ type Page =
   | "copilot"
   | "settings"
   | "spending"
+  | "help"
   | "simulation";
 // Page identifiers remain stable and are independent of display language.
 const nav = () =>
   [
     { id: "overview", label: t("ui.home"), icon: LayoutDashboard },
+    { id: "spending", label: t("ui.transactions"), icon: ReceiptText },
     { id: "income", label: t("ui.financial_plan"), icon: Wallet },
     { id: "goals", label: t("ui.financial_goals"), icon: Target },
+    {
+      id: "analytics",
+      label: t("studio.analytics"),
+      icon: ChartNoAxesCombined,
+    },
+    { id: "bills", label: t("ux.upcomingBills"), icon: CalendarDays },
     { id: "learn", label: t("ui.learn"), icon: BookOpen },
-    { id: "copilot", label: t("ui.ai_assistant"), icon: Sparkles },
-    { id: "simulation", label: t("simulation.title"), icon: CircleHelp },
+    { id: "copilot", label: t("ui.ai_assistant"), icon: MessageCircle },
+    { id: "help", label: t("guide.help"), icon: CircleHelp },
   ] as const;
 const colors = {
   essentials: "#315d4a",
@@ -195,6 +245,9 @@ function AllocationView({ plan }: { plan: Allocation }) {
     [t("ui.emergency_fund"), plan.emergency, colors.emergency],
     [t("ui.financial_goals"), sumGoals, colors.goals],
     [t("ui.flexible_spending"), plan.flexible, colors.flexible],
+    ...(plan.unallocated
+      ? [[t("v2.unallocated"), plan.unallocated, "#a2aaa5"] as const]
+      : []),
   ] as const;
   return (
     <>
@@ -221,6 +274,11 @@ function AllocationView({ plan }: { plan: Allocation }) {
           </div>
         ))}
       </div>
+      {!!plan.covered && (
+        <p className="fine">
+          {t("ux.coveredFirst", { amount: rupiah(plan.covered) })}
+        </p>
+      )}
       {plan.shortfall > 0 && (
         <Notice>
           {t("ui.funding_shortfall")} {rupiah(plan.shortfall)}
@@ -230,7 +288,15 @@ function AllocationView({ plan }: { plan: Allocation }) {
     </>
   );
 }
-function Example({ close, state }: { close: () => void; state?: State }) {
+function Example({
+  close,
+  state,
+  standalone = false,
+}: {
+  close: () => void;
+  state?: State;
+  standalone?: boolean;
+}) {
   const [scenario, setScenario] = useState({
     amount: 5_000_000,
     monthlyEssentials: state?.profile.monthlyEssentials ?? 2_400_000,
@@ -304,7 +370,9 @@ function Example({ close, state }: { close: () => void; state?: State }) {
     }
   }
   return (
-    <section className="example panel">
+    <section
+      className={`${standalone ? "studio-inline-example" : "example"} panel`}
+    >
       <div className="section-title">
         <h2>
           {state ? t("simulation.title") : t("ui.demo_mode_illustrative_data")}
@@ -366,18 +434,18 @@ function Example({ close, state }: { close: () => void; state?: State }) {
 function Auth({
   onSuccess,
   offline,
-  initialLogin = false,
+  register,
+  next,
   serverBlocked = false,
 }: {
   onSuccess: () => Promise<void>;
   offline: boolean;
-  initialLogin?: boolean;
+  register: boolean;
+  next: string;
   serverBlocked?: boolean;
 }) {
-  const [register, setRegister] = useState(!initialLogin),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
-    [example, setExample] = useState(false);
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
@@ -401,53 +469,10 @@ function Auth({
     }
   }
   return (
-    <main className="auth-layout">
-      <section className="auth-story">
-        <Brand />
-        <div className="auth-copy">
-          <h1>
-            {t("ui.check_your_finances")}
-            <br />
-            {t("ui.build_your")}
-            <br /> <em>{t("ui.future")}</em>
-          </h1>
-          <p>{t("ui.give_every_rupiah_a_purpose_from_todays")}</p>
-          <div className="journey">
-            <div>
-              <ShieldCheck />
-              <span>{t("ui.essentials_first")}</span>
-            </div>
-            <div>
-              <Sprout />
-              <span>{t("ui.build_resilience")}</span>
-            </div>
-            <div>
-              <Target />
-              <span>{t("ui.fund_your_goals")}</span>
-            </div>
-          </div>
-          <button
-            className="text-button light"
-            onClick={() => setExample(!example)}
-          >
-            {t("ui.explore_a_sample_plan")}
-            <ChevronRight size={18} />
-          </button>
-        </div>
-        <p className="auth-foot">{t("ui.built_for_a_life_that_does_not")}</p>
-      </section>
-      <section className="auth-form-wrap">
-        <div className="auth-language">
-          <LanguageSwitcher />
-        </div>
-        <div className="auth-form">
-          <span className="small-logo">
-            <Sprout />
-            {t("ui.financial_check_your_adaptive_financial_copilot")}
-          </span>
-          <h2>
-            {register ? t("ui.start_where_you_are") : t("ui.welcome_back")}
-          </h2>
+    <PublicLayout>
+      <section className="studio-auth-grid">
+        <div className="studio-auth-card">
+          <h1>{register ? t("ui.create_account") : t("ui.sign_in")}</h1>
           <p className="muted">
             {register
               ? t("ui.you_do_not_need_a_lot_to")
@@ -505,25 +530,30 @@ function Auth({
             {register
               ? t("ui.already_have_an_account")
               : t("ui.new_to_fincheck")}{" "}
-            <button
+            <Link
               className="text-button auth-toggle"
-              onClick={() => {
-                setRegister(!register);
-                setError("");
-              }}
+              href={`${register ? "/login" : "/register"}?next=${encodeURIComponent(next)}`}
             >
               {register ? t("ui.sign_in") : t("ui.create_account")}
-            </button>
+            </Link>
           </p>
-          <AccountRecovery />
+          <Link className="text-button" href="/recover">
+            {t("account.help")}
+          </Link>
           <div className="privacy-note">
             <ShieldCheck size={18} />
             <span>{t("ui.your_records_are_isolated_from_other_users")}</span>
           </div>
         </div>
-        {example && <Example close={() => setExample(false)} />}
+        <div className="studio-auth-side">
+          <p>{t("studio.brandLine")}</p>
+          <strong>{t("studio.authAside")}</strong>
+          <Link href="/demo">
+            {t("ui.explore_a_sample_plan")} <ArrowUpRight size={17} />
+          </Link>
+        </div>
       </section>
-    </main>
+    </PublicLayout>
   );
 }
 function ProfileForm({
@@ -1394,7 +1424,11 @@ function Copilot({
         mode: string;
         notice: string;
         explanationOmitted?: boolean;
-        noticeKey?: "localNotice" | "unavailableNotice" | "aiNotice";
+        noticeKey?:
+          | "localNotice"
+          | "unavailableNotice"
+          | "aiNotice"
+          | "productHelpNotice";
         plan?: Allocation;
         simulation?: Allocation;
         verified?: { tool: string; result: any };
@@ -1463,25 +1497,30 @@ function Copilot({
               <p className="user-message">{m.question}</p>
               <div className="assistant-message">
                 <strong>
-                  <Sparkles size={16} />
-                  {m.explanationOmitted
-                    ? t("v2.verifiedResult")
-                    : m.mode === "qwen"
-                      ? t("ui.qwen_ai_assistant")
-                      : t("ui.rulesbased_explanation")}
+                  {m.noticeKey === "productHelpNotice"
+                    ? t("guide.productHelp")
+                    : m.explanationOmitted
+                      ? t("v2.verifiedResult")
+                      : m.mode === "qwen"
+                        ? t("ui.qwen_ai_assistant")
+                        : t("ui.rulesbased_explanation")}
                 </strong>
                 <p>
-                  {m.mode === "local"
-                    ? m.plan
-                      ? explain(m.plan, getLocale())
-                      : financialText("startHere", getLocale())
-                    : m.answer}
+                  {m.noticeKey === "productHelpNotice"
+                    ? m.answer
+                    : m.mode === "local"
+                      ? m.plan
+                        ? explain(m.plan, getLocale())
+                        : financialText("startHere", getLocale())
+                      : m.answer}
                 </p>
                 <small>
                   {m.explanationOmitted && t("v2.narrativeOmitted")}{" "}
                   {m.plan && t("v2.historicalPlan")}{" "}
                   {m.noticeKey
-                    ? financialText(m.noticeKey, getLocale())
+                    ? m.noticeKey === "productHelpNotice"
+                      ? ""
+                      : financialText(m.noticeKey, getLocale())
                     : m.notice}
                 </small>
                 {m.verified && (
@@ -1529,11 +1568,7 @@ function Copilot({
             className="button primary"
             disabled={busy || offline || !consent || !question.trim()}
           >
-            {busy
-              ? t("ui.preparing_an_explanation")
-              : state.aiAvailable
-                ? t("ui.ai_assistant")
-                : t("ui.explain_my_latest_plan")}
+            {busy ? t("ui.preparing_an_explanation") : t("ux.ask")}
           </button>
         </form>
       </section>
@@ -1551,21 +1586,85 @@ function Copilot({
 }
 export default function App() {
   useLocale();
-  const [recoveryMode, setRecoveryMode] = useState(() =>
-    ["reset", "verify"].includes(
-      new URLSearchParams(location.search).get("accountAction") ?? "",
-    ),
+  const { address, pathname, search, route } = useLocation();
+  const page = route.page;
+  const next = nextDestination(search.get("next"));
+  const recoveryLink = ["reset", "verify"].includes(
+    search.get("accountAction") ?? "",
   );
-  const [initialLogin, setInitialLogin] = useState(false);
   const account = useRef<string | null>(null);
-  const [lessonRecommendation, setLessonRecommendation] = useState("cashflow");
   const [state, setState] = useState<State | null>(null),
     [loading, setLoading] = useState(true),
-    [page, setPage] = useState<Page>("overview"),
     [offline, setOffline] = useState(!navigator.onLine),
     [error, setError] = useState(""),
-    [installPrompt, setInstallPrompt] = useState<any>(null),
-    [mobileNav, setMobileNav] = useState(false);
+    [installPrompt, setInstallPrompt] = useState<any>(null);
+  const [drafts, setDrafts] = useState<EntryDraft[]>([]),
+    [usingDraft, setUsingDraft] = useState(false),
+    [tour, setTour] = useState<number | null>(null),
+    [toast, setToast] = useState(""),
+    [goalName, setGoalName] = useState<string>();
+  const [allocationOverlay, setAllocationOverlay] = useState(false);
+  const from = nextDestination(
+    search.get("from"),
+    page === "newTransaction" || page === "editTransaction"
+      ? "/transactions"
+      : "/dashboard",
+  );
+  const initials = state?.profile.name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => [...word][0])
+    .join("")
+    .toUpperCase();
+  const billReturn = search.get("from")?.startsWith("/bills?")
+    ? nextDestination(search.get("from"), "/bills")
+    : "/bills";
+  const originOfTask =
+    page === "newTransaction" || page === "editTransaction"
+      ? from
+      : page === "newGoal" || page === "goalTask"
+        ? "/goals"
+        : page === "adjust"
+          ? "/plan"
+          : page === "simulation"
+            ? "/assistant"
+            : page === "newBill"
+              ? billReturn
+              : undefined;
+  let redirect: string | undefined;
+  if (recoveryLink && page !== "recover")
+    redirect = `/recover${location.search}`;
+  else if (!loading && !state && !publicPages.has(page) && page !== "missing")
+    redirect = `/login?next=${encodeURIComponent(nextDestination(address, next))}`;
+  else if (
+    state &&
+    !state.onboarded &&
+    page !== "onboarding" &&
+    page !== "recover" &&
+    page !== "demo"
+  )
+    redirect = `/onboarding?next=${encodeURIComponent(page === "login" || page === "register" ? next : nextDestination(address))}`;
+  else if (
+    state?.onboarded &&
+    (page === "login" || page === "register" || page === "landing")
+  )
+    redirect = next;
+  useEffect(() => {
+    if (redirect) navigate(redirect, { replace: true });
+  }, [redirect]);
+  useEffect(() => {
+    if (page !== "overview") setTour(null);
+    setAllocationOverlay(false);
+    if (page !== "newTransaction") setUsingDraft(false);
+    if (page !== "newTransaction" && page !== "copilot") setDrafts([]);
+    if (page !== "newGoal") setGoalName(undefined);
+  }, [pathname, page]);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(""), 4500);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
   async function refresh() {
     try {
       const next = await api<State>("/state");
@@ -1623,17 +1722,41 @@ export default function App() {
       window.removeEventListener("beforeinstallprompt", prompt);
     };
   }, []);
-  function go(p: Page) {
-    setPage(p);
-    setMobileNav(false);
-    window.scrollTo({ top: 0, behavior: "instant" });
+  function go(p: Destination) {
+    navigate(pathFor(p));
+  }
+  function openPlan() {
+    go("adjust");
+  }
+  function learn(id: string) {
+    navigate(`/learn/${id}`);
+  }
+  function startTour() {
+    go("overview");
+    setTour(0);
+  }
+  function finishSetup(action?: FirstAction, name?: string) {
+    if (action === "goal") {
+      setGoalName(name);
+      navigate("/goals/new", { replace: true });
+    } else if (action) {
+      navigate(`/transactions/new?type=${action}&from=/dashboard`, {
+        replace: true,
+      });
+    } else navigate(next, { replace: true });
   }
   async function logout() {
     try {
       await api("/auth/logout", {});
       setState(null);
       account.current = null;
-      setPage("overview");
+      navigate("/login", { replace: true });
+      setDrafts([]);
+      setUsingDraft(false);
+      setTour(null);
+      setToast("");
+      setGoalName(undefined);
+      setAllocationOverlay(false);
     } catch (e) {
       setError(errorText(e));
     }
@@ -1653,34 +1776,93 @@ export default function App() {
       setError(errorText(e));
     }
   }
-  if (recoveryMode)
+  const titles: Partial<Record<typeof page, string>> = {
+    overview: t("ui.home"),
+    income: t("ui.financial_plan"),
+    goals: t("ui.financial_goals"),
+    learn: t("ui.learn"),
+    lesson: t("ui.learn"),
+    copilot: t("ui.ai_assistant"),
+    settings: t("ui.settings"),
+    spending: t("ui.transactions"),
+    help: t("guide.help"),
+    simulation: t("simulation.title"),
+    login: t("ui.sign_in"),
+    register: t("ui.create_account"),
+    recover: t("account.help"),
+    demo: t("ui.explore_a_sample_plan"),
+    onboarding: t("guide.welcome"),
+    newTransaction: t("ux.addTransaction"),
+    editTransaction: t("ux.editTransaction"),
+    newGoal: t("ux.addGoal"),
+    goalTask: t(
+      route.task === "contribute"
+        ? "ux.addSavings"
+        : route.task === "release"
+          ? "ux.releaseSavings"
+          : "ux.editGoal",
+    ),
+    adjust: t("ux.adjustAllocation"),
+    bills: t("ux.upcomingBills"),
+    newBill: t("v2.addBill"),
+    analytics: t("studio.analytics"),
+    more: t("ux.more"),
+    missing: t("studio.missing"),
+  };
+  const pageHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!loading && !redirect) {
+      if (titles[page]) document.title = `${titles[page]} · FinCheck`;
+      pageHeading.current?.focus({ preventScroll: true });
+    }
+  }, [pathname, loading, redirect]);
+  useEffect(() => {
+    if (titles[page]) document.title = `${titles[page]} · FinCheck`;
+  }, [page, titles[page]]);
+  if (redirect || loading)
     return (
-      <main className="onboarding">
-        <div className="brand-row">
-          <Brand />
-          <LanguageSwitcher />
-        </div>
-        <section className="panel">
+      <main className="loading">
+        <Brand />
+        <p role="status">{t("ui.preparing_fincheck")}</p>
+      </main>
+    );
+  if (page === "recover")
+    return (
+      <PublicLayout>
+        <section className="panel studio-centered">
           <h1>{t("account.help")}</h1>
           <AccountRecovery
             standalone
             onComplete={() => {
-              setRecoveryMode(false);
-              setInitialLogin(true);
               setState(null);
               account.current = null;
-              refresh().catch(() => {});
+              navigate("/login", { replace: true });
             }}
           />
         </section>
-      </main>
+      </PublicLayout>
     );
-  if (loading)
+  if (page === "demo")
     return (
-      <main className="loading">
-        <Brand />
-        <p>{t("ui.preparing_fincheck")}</p>
-      </main>
+      <PublicLayout>
+        <div className="studio-centered">
+          <h1>{titles.demo}</h1>
+          <Example
+            close={() => go(state ? "overview" : "landing")}
+            standalone
+          />
+        </div>
+      </PublicLayout>
+    );
+  if (page === "landing") return <Landing />;
+  if (page === "missing" && !state)
+    return (
+      <PublicLayout>
+        <div className="panel studio-centered">
+          <h1>{t("studio.missing")}</h1>
+          <Link href="/">{t("studio.backHome")}</Link>
+        </div>
+      </PublicLayout>
     );
   if (!state)
     return (
@@ -1696,111 +1878,181 @@ export default function App() {
           </div>
         )}
         <Auth
+          key={page}
           onSuccess={refresh}
           offline={offline}
-          initialLogin={initialLogin}
+          register={page === "register"}
+          next={next}
           serverBlocked={error === "SERVER_VERSION_MISMATCH"}
         />
       </>
     );
-  if (!state.onboarded)
+  if (page === "onboarding")
     return (
-      <main className="onboarding">
-        <div className="brand-row">
-          <Brand />
-          <LanguageSwitcher authenticated />
-        </div>
-        <section className="panel">
-          <h1>{t("ui.a_plan_that_starts_with_your_life")}</h1>
-          <p className="muted">
-            {t("ui.describe_your_situation_today_your_numbers_do")}
-          </p>
-          <ProfileForm
+      <PublicLayout onboarding>
+        <div className="studio-centered">
+          <Setup
             state={state}
-            onSaved={refresh}
-            onboard
-            disabled={offline}
+            refresh={refresh}
+            offline={offline}
+            close={() => navigate(next, { replace: true })}
+            finish={finishSetup}
           />
-          <button className="text-button below" onClick={logout}>
-            {t("ui.sign_out")}
-          </button>
-        </section>
-      </main>
+        </div>
+      </PublicLayout>
     );
-  const title: Record<Page, string> = {
-    overview: t("dashboard.hello", { name: state.profile.name }),
-    income: t("ui.a_plan_for_every_income"),
-    goals: t("ui.a_goal_behind_every_effort"),
-    learn: t("ui.learn_a_little_move_forward_with_confidence"),
-    copilot: t("ui.your_decisions_with_more_clarity"),
-    settings: t("ui.settings_that_fit_your_circumstances"),
-    spending: t("ui.where_plans_meet_real_life"),
-    simulation: t("simulation.title"),
+  const highlight =
+    page === "newTransaction" || page === "editTransaction"
+      ? "spending"
+      : page === "goalTask" || page === "newGoal"
+        ? "goals"
+        : page === "adjust"
+          ? "income"
+          : page === "lesson"
+            ? "learn"
+            : page === "simulation"
+              ? "copilot"
+              : page === "newBill"
+                ? "bills"
+                : page;
+  const addTransaction = () =>
+    navigate(`/transactions/new?from=${encodeURIComponent(address)}`);
+  const finishTransaction = () => {
+    if (usingDraft) setDrafts((old) => old.slice(1));
+    setUsingDraft(false);
+    returnTo(from);
+    setToast("ux.transactionSaved");
   };
+  const assistantFlow =
+    page === "copilot" || (page === "newTransaction" && from === "/assistant");
   return (
-    <div className="app-shell">
-      <aside className={`sidebar ${mobileNav ? "mobile-open" : ""}`}>
-        <Brand />
-        <p className="sidebar-caption">
-          {t("ui.check_your_finances_build_your_future")}
-        </p>
+    <div
+      className="app-shell ux-shell studio-shell"
+      data-page={highlight}
+      data-tour={tour === null ? undefined : guideAnchor(tour)}
+    >
+      <a className="studio-skip" href="#workspace-main">
+        {t("studio.skip")}
+      </a>
+      <aside className="studio-rail">
+        <Link href="/dashboard" className="studio-rail-brand">
+          <Brand />
+        </Link>
+        <Link href="/settings" className="finance-rail-account">
+          <span className="studio-avatar" aria-hidden="true">
+            {initials}
+          </span>
+          <span>
+            <strong>{state.profile.name}</strong>
+            <small>
+              {t(
+                state.demoScenario === "student"
+                  ? "fin.studentDemo"
+                  : "ui.personal_account",
+              )}
+            </small>
+          </span>
+        </Link>
+        <span className="finance-rail-label">{t("fin.workspace")}</span>
         <nav aria-label={t("ui.main_navigation")}>
           {nav().map((n) => (
-            <button
+            <Link
               key={n.id}
-              onClick={() => go(n.id)}
-              className={page === n.id ? "active" : ""}
+              href={pathFor(n.id)}
+              aria-current={highlight === n.id ? "page" : undefined}
             >
-              <n.icon size={20} />
-              {n.label}
-            </button>
+              <n.icon size={19} strokeWidth={1.75} aria-hidden="true" />
+              <span>{n.label}</span>
+            </Link>
           ))}
-          <button
-            onClick={() => go("spending")}
-            className={page === "spending" ? "active" : ""}
-          >
-            <Minus size={20} />
-            {t("ui.transactions")}
-          </button>
         </nav>
-        <div className="sidebar-bottom">
-          <div className="sidebar-note">
-            <Sprout />
-            <strong>{t("ui.progress_at_your_own_pace")}</strong>
-            <p>{t("ui.the_best_plan_is_one_you_can")}</p>
-          </div>
-          <button
-            className={page === "settings" ? "active" : ""}
-            onClick={() => go("settings")}
+        <div className="studio-rail-bottom">
+          <Link
+            aria-current={page === "settings" ? "page" : undefined}
+            href="/settings"
           >
             <Settings size={20} />
             {t("ui.settings")}
-          </button>
+          </Link>
           <button onClick={logout} disabled={offline}>
             <LogOut size={20} />
             {t("ui.sign_out")}
           </button>
-          <div className="user-block">
-            <span>{state.profile.name.slice(0, 1).toUpperCase()}</span>
-            <div>
-              <strong>{state.profile.name}</strong>
-              <small>{t("ui.personal_account")}</small>
-            </div>
-          </div>
         </div>
       </aside>
       <div className="workspace">
-        <header className="topbar">
-          <button
-            className="icon-button mobile-menu"
-            onClick={() => setMobileNav(!mobileNav)}
-            aria-label={t("ui.open_navigation")}
-            aria-expanded={mobileNav}
-          >
-            <Menu />
-          </button>
-          <span>{t("brand.name")}</span>
+        <header className="studio-topbar">
+          <Link href="/dashboard" className="studio-top-brand">
+            <Brand />
+          </Link>
+          <nav className="finance-crumb" aria-label={t("studio.quickNav")}>
+            <Link href="/dashboard">FinCheck</Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{titles[page]}</span>
+          </nav>
           <div>
+            <WorkspaceSearch
+              items={[
+                {
+                  id: "money",
+                  title: t("fin.moneyGroup"),
+                  description: t("fin.moneyGroupHint"),
+                  items: [
+                    ...nav()
+                      .filter((n) =>
+                        ["overview", "spending", "analytics"].includes(n.id),
+                      )
+                      .map((n) => ({
+                        label: n.label,
+                        href: pathFor(n.id),
+                        description: t(`studio.intro.${n.id}`),
+                      })),
+                    {
+                      label: t("ux.addTransaction"),
+                      href: "/transactions/new",
+                      description: t("fin.addPageHint"),
+                    },
+                  ],
+                },
+                {
+                  id: "planning",
+                  title: t("fin.planningGroup"),
+                  description: t("fin.planningGroupHint"),
+                  items: nav()
+                    .filter((n) => ["income", "bills", "goals"].includes(n.id))
+                    .map((n) => ({
+                      label: n.label,
+                      href: pathFor(n.id),
+                      description: t(
+                        n.id === "goals"
+                          ? "ux.goalSubtitle"
+                          : `studio.intro.${n.id}`,
+                      ),
+                    })),
+                },
+                {
+                  id: "account",
+                  title: t("fin.resourcesGroup"),
+                  description: t("fin.resourcesGroupHint"),
+                  items: [
+                    ...nav()
+                      .filter((n) =>
+                        ["learn", "copilot", "help"].includes(n.id),
+                      )
+                      .map((n) => ({
+                        label: n.label,
+                        href: pathFor(n.id),
+                        description: t(`studio.intro.${n.id}`),
+                      })),
+                    {
+                      label: t("ui.settings"),
+                      href: "/settings",
+                      description: t("studio.intro.settings"),
+                    },
+                  ],
+                },
+              ]}
+            />
             <LanguageSwitcher authenticated />
             {installPrompt && (
               <button
@@ -1814,13 +2066,16 @@ export default function App() {
                 {t("ui.install_app")}
               </button>
             )}
-            <span className="private-label">
-              <ShieldCheck size={16} />
-              {t("ui.private_personal")}
-            </span>
+            <Link
+              href="/settings"
+              className="studio-avatar"
+              aria-label={t("ui.settings")}
+            >
+              {initials}
+            </Link>
           </div>
         </header>
-        <main className="main-content">
+        <main className="main-content" id="workspace-main" tabIndex={-1}>
           {offline && (
             <Notice>
               <WifiOff size={18} />
@@ -1838,76 +2093,290 @@ export default function App() {
               </button>
             </Notice>
           )}
-          <div className="page-heading">
+          <div className="page-heading studio-heading">
             <div>
-              <h1>{title[page]}</h1>
-              <p>
-                {page === "overview"
-                  ? t("ui.give_every_rupiah_a_clearer_direction")
-                  : t("ui.a_realistic_next_step_for_your_situation")}
-              </p>
+              {originOfTask && (
+                <Link
+                  className="studio-back"
+                  href={originOfTask}
+                  returnToOrigin
+                >
+                  <ArrowLeft size={16} /> {t("ux.back")}
+                </Link>
+              )}
+              <h1 tabIndex={-1} ref={pageHeading}>
+                {titles[page]}
+              </h1>
+              {hasTranslation(`studio.intro.${page}`) && (
+                <p>{t(`studio.intro.${page}`)}</p>
+              )}
             </div>
-            {page === "overview" && (
-              <span className="today">{date(new Date().toISOString())}</span>
-            )}
+            {page === "overview" &&
+              (state.demoScenario === "student" ? (
+                <small className="finance-period-tag">
+                  {t("fin.studentDemo")}
+                </small>
+              ) : (
+                <span className="today">{date(new Date().toISOString())}</span>
+              ))}
           </div>
-          <div key={page} className="page-content">
-            {(page === "income" || page === "spending") && (
-              <NaturalEntry
-                state={state}
+          <div
+            key={assistantFlow ? "assistant-flow" : pathname}
+            className="page-content"
+          >
+            {page === "overview" && tour !== null && (
+              <Walkthrough
+                index={tour}
+                setIndex={setTour}
                 offline={offline}
-                refresh={refresh}
-                renderPlan={(plan) => <AllocationView plan={plan} />}
+                finish={async () => {
+                  await api("/guide", { finished: true });
+                  await refresh();
+                  setTour(null);
+                }}
               />
             )}
             {page === "simulation" && (
-              <Example state={state} close={() => go("overview")} />
+              <Example state={state} close={() => go("copilot")} standalone />
             )}
-            {page === "overview" && <Overview state={state} go={go} />}{" "}
-            {page === "income" && (
+            {page === "overview" && (
               <>
-                <Income state={state} refresh={refresh} offline={offline} />
-                <BillsV2
+                <HomeView
                   state={state}
-                  revision={state.revision}
-                  refresh={refresh}
                   offline={offline}
+                  onAdd={addTransaction}
+                  onPlan={() => go("income")}
+                  onBills={() => go("bills")}
+                  onGoals={() => go("goals")}
+                  onLearn={learn}
+                  onAssistant={() => go("copilot")}
+                  aiAvailable={state.aiAvailable}
                 />
+                {tour === null && !state.guideFinished && (
+                  <button className="text-button" onClick={startTour}>
+                    {t("guide.startTour")}
+                  </button>
+                )}
               </>
+            )}
+            {page === "income" && (
+              <PlanView
+                state={state}
+                offline={offline}
+                onLearn={() => learn("buffer")}
+                onAdjust={openPlan}
+                onBills={() => go("bills")}
+              />
             )}{" "}
             {page === "goals" && (
-              <Goals state={state} refresh={refresh} offline={offline} />
+              <GoalView
+                state={state}
+                refresh={refresh}
+                offline={offline}
+                done={setToast}
+                onLearn={() => learn("goals")}
+                onPlan={openPlan}
+              />
             )}{" "}
             {page === "spending" && (
-              <>
-                <Spending state={state} refresh={refresh} offline={offline} />
-                <TransactionsV2
-                  state={state}
-                  refresh={refresh}
-                  offline={offline}
-                />
-              </>
+              <TransactionsV2
+                state={state}
+                refresh={refresh}
+                offline={offline}
+                add={addTransaction}
+                done={setToast}
+                monthQuery={search.get("month")}
+              />
             )}{" "}
-            {page === "learn" && (
+            {(page === "learn" || page === "lesson") && (
               <EducationV2
                 completedLessons={state.completedLessons}
-                initialLesson={lessonRecommendation}
+                initialLesson={
+                  getEducationCatalog(getLocale()).some(
+                    (l) => l.id === route.value,
+                  )
+                    ? route.value
+                    : undefined
+                }
                 refresh={refresh}
                 offline={offline}
               />
             )}{" "}
-            {page === "copilot" && (
-              <Copilot
+            {assistantFlow && (
+              <div
+                className="studio-assistant-content"
+                hidden={page !== "copilot"}
+              >
+                <NaturalEntry
+                  state={state}
+                  offline={offline}
+                  drafts={drafts}
+                  setDrafts={setDrafts}
+                  onDraft={() => {
+                    setUsingDraft(true);
+                    navigate("/transactions/new?from=/assistant");
+                  }}
+                />
+                <Copilot state={state} offline={offline} onLesson={learn} />
+                <button
+                  className="text-button"
+                  onClick={() => go("simulation")}
+                >
+                  {t("simulation.title")}
+                </button>
+              </div>
+            )}{" "}
+            {page === "help" && (
+              <HelpView
+                setup={() => navigate("/onboarding?next=/help")}
+                tour={startTour}
+              />
+            )}
+            {page === "bills" && (
+              <BillsV2
                 state={state}
+                revision={state.revision}
+                refresh={refresh}
                 offline={offline}
-                onLesson={(id) => {
-                  setLessonRecommendation(id);
-                  go("learn");
+                monthQuery={search.get("month")}
+              />
+            )}
+            {page === "newBill" && (
+              <BillForm
+                refresh={refresh}
+                offline={offline}
+                close={() => returnTo(billReturn)}
+                done={() => {
+                  returnTo(billReturn);
+                  setToast("studio.billSaved");
                 }}
               />
-            )}{" "}
+            )}
+            {page === "analytics" && (
+              <Analytics
+                revision={state.revision}
+                yearQuery={search.get("year")}
+              />
+            )}
+            {page === "adjust" && (
+              <InlineAllocationEditor
+                standalone
+                state={state}
+                refresh={refresh}
+                close={() => returnTo("/plan")}
+                done={() => {
+                  returnTo("/plan");
+                  setToast("ux.allocationSaved");
+                }}
+              />
+            )}
+            {page === "newTransaction" && (
+              <TransactionSheet
+                standalone
+                state={state}
+                draft={usingDraft ? drafts[0] : undefined}
+                initialKind={
+                  search.get("type") === "income" ? "income" : "expense"
+                }
+                refresh={refresh}
+                close={() => returnTo(from)}
+                done={finishTransaction}
+                onHelp={() => setAllocationOverlay(true)}
+              />
+            )}
+            {page === "editTransaction" && (
+              <RoutedTransactionEditor
+                id={route.value!}
+                state={state}
+                refresh={refresh}
+                close={() => returnTo(from)}
+                done={finishTransaction}
+                onHelp={() => setAllocationOverlay(true)}
+              />
+            )}
+            {page === "newGoal" && (
+              <GoalSheet
+                standalone
+                state={state}
+                refresh={refresh}
+                mode="add"
+                initialName={goalName}
+                onPlan={openPlan}
+                close={() => returnTo("/goals")}
+                done={(key) => {
+                  returnTo("/goals");
+                  setToast(key);
+                }}
+              />
+            )}
+            {page === "goalTask" &&
+              (() => {
+                const goal = state.goals.find(
+                  (g) =>
+                    g.id === route.value &&
+                    g.status !== "deleted" &&
+                    (route.task === "edit" || g.status !== "archived"),
+                );
+                return goal ? (
+                  <GoalSheet
+                    standalone
+                    state={state}
+                    refresh={refresh}
+                    mode={route.task!}
+                    goal={goal}
+                    onPlan={openPlan}
+                    close={() => returnTo("/goals")}
+                    done={(key) => {
+                      returnTo("/goals");
+                      setToast(key);
+                    }}
+                  />
+                ) : (
+                  <VError error="GOAL_NOT_FOUND" />
+                );
+              })()}
+            {page === "more" && (
+              <div className="studio-directory">
+                {[
+                  ...nav().slice(4),
+                  {
+                    id: "settings" as const,
+                    label: t("ui.settings"),
+                    icon: Settings,
+                  },
+                ].map((n) => (
+                  <Link className="panel" key={n.id} href={pathFor(n.id)}>
+                    <n.icon size={20} />
+                    <span>{n.label}</span>
+                    <ArrowUpRight size={16} />
+                  </Link>
+                ))}
+                <button
+                  className="button secondary"
+                  onClick={logout}
+                  disabled={offline}
+                >
+                  <LogOut size={18} />
+                  {t("ui.sign_out")}
+                </button>
+              </div>
+            )}
+            {page === "missing" && (
+              <section className="panel">
+                <p>{t("studio.missingBody")}</p>
+                <Link className="button primary" href="/dashboard">
+                  {t("studio.backHome")}
+                </Link>
+              </section>
+            )}
             {page === "settings" && (
               <>
+                <section className="panel">
+                  <h2>{t("guide.help")}</h2>
+                  <button className="text-button" onClick={() => go("help")}>
+                    {t("guide.productHelp")}
+                  </button>
+                </section>
                 <section className="panel">
                   <h2>{t("ui.financial_profile_preferences")}</h2>
                   <LanguageSwitcher authenticated />
@@ -1956,6 +2425,45 @@ export default function App() {
             <span>{t("ui.planning_records_not_a_bank_balance")}</span>
           </footer>
         </main>
+      </div>
+      <nav className="ux-mobile-nav" aria-label={t("ui.main_navigation")}>
+        {nav()
+          .slice(0, 4)
+          .map((n) => (
+            <Link
+              key={n.id}
+              aria-current={highlight === n.id ? "page" : undefined}
+              href={pathFor(n.id)}
+            >
+              <n.icon size={18} />
+              {t(`ux.nav.${n.id}`)}
+            </Link>
+          ))}
+        <Link
+          href="/more"
+          aria-current={
+            !["overview", "spending", "income", "goals"].includes(highlight)
+              ? "page"
+              : undefined
+          }
+        >
+          <Menu size={18} />
+          {t("ux.more")}
+        </Link>
+      </nav>
+      {allocationOverlay && (
+        <InlineAllocationEditor
+          state={state}
+          refresh={refresh}
+          close={() => setAllocationOverlay(false)}
+          done={() => {
+            setAllocationOverlay(false);
+            setToast("ux.allocationSaved");
+          }}
+        />
+      )}
+      <div className={toast ? "ux-toast" : "ux-sr-only"} role="status">
+        {toast ? t(toast) : ""}
       </div>
     </div>
   );
