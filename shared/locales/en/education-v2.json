@@ -1,0 +1,348 @@
+{
+  "cashflow": {
+    "title": "Understanding your cash flow",
+    "objectives": [
+      "Distinguish income, expenses and transfers; build a budget from money actually received."
+    ],
+    "difficulty": "Foundation",
+    "body": "External cash flow is income received minus expenses paid. Moving money from flexible funds to savings does not create income. An opening balance is not this month's earnings. Record the event date so monthly reports reflect what happened.\nStart a budget with essentials and minimum obligations, followed by reserves and goals when feasible. Compare the budget with actual spending to understand changing costs. Income below essential needs may require changing commitments, seeking support or earning more; record keeping alone cannot close the gap.",
+    "example": "Allowance IDR 1,500,000; rent IDR 600,000, food IDR 600,000, transport IDR 200,000: net cash flow IDR 100,000. Moving IDR 50,000 to savings does not change that cash flow.",
+    "exercise": "List income already received and three expenses this week. Calculate the difference; separate internal transfers.",
+    "questions": [
+      {
+        "question": "What counts as actual income?",
+        "options": [
+          "A freelance payment already received",
+          "A promise to pay next month",
+          "A transfer between envelopes"
+        ],
+        "explanation": "Only received money adds external income."
+      },
+      {
+        "question": "Net cash flow in the example?",
+        "options": ["IDR 100,000", "IDR 150,000", "IDR 1,500,000"],
+        "explanation": "1,500,000 - 600,000 - 600,000 - 200,000 = 100,000."
+      },
+      {
+        "question": "An opening balance of IDR 500,000 is?",
+        "options": [
+          "Funds from before the period",
+          "New salary",
+          "Guaranteed profit"
+        ],
+        "explanation": "Separate opening funds from current-period income."
+      }
+    ]
+  },
+  "needs": {
+    "title": "Needs, wants and trade-offs",
+    "objectives": [
+      "Set priorities from your circumstances rather than other people's judgments."
+    ],
+    "difficulty": "Foundation",
+    "body": "Needs support health, housing, work, education and minimum commitments. Wants add comfort and may be deferred. The same item can serve different purposes: basic internet for study may be essential, while an entertainment upgrade may be flexible.\nConsider what happens if spending is delayed, feasible cheaper alternatives and the deadline. Do not skip food or medicine to meet a savings target. If essentials are already lean, examine support or changes to commitments; do not assume every shortfall comes from overspending.",
+    "example": "Remaining funds IDR 150,000; medicine IDR 100,000 and entertainment IDR 75,000. Prioritizing medicine leaves IDR 50,000; defer or replace the subscription.",
+    "exercise": "Choose three expenses. Describe the consequence of delaying each and one alternative that still meets the need.",
+    "questions": [
+      {
+        "question": "What takes priority in the example?",
+        "options": [
+          "Necessary medicine",
+          "Entertainment subscription",
+          "Both through expensive debt"
+        ],
+        "explanation": "Health takes priority; the funds cannot cover both."
+      },
+      {
+        "question": "Is work internet always a want?",
+        "options": [
+          "No, examine the need and alternatives",
+          "Yes, all internet is a want",
+          "No assessment is needed"
+        ],
+        "explanation": "Classification follows the real purpose in the person's circumstances."
+      },
+      {
+        "question": "If essentials are not covered?",
+        "options": [
+          "Review commitments and available support",
+          "Force larger savings",
+          "Hide essential spending"
+        ],
+        "explanation": "A budget must acknowledge income limits."
+      }
+    ]
+  },
+  "buffer": {
+    "title": "Emergency savings: an achievable start",
+    "objectives": [
+      "Calculate a target and distinguish emergencies from routine bills."
+    ],
+    "difficulty": "Foundation",
+    "body": "An emergency reserve supports urgent unplanned needs such as medical costs or lost income. Known rent is a routine bill, so reserve for it separately. Choose accessible storage and understand its risks and terms.\nOne month of essentials can be a first milestone; adjust the number of months for income stability, dependants and other protection. This is a planning assumption, not a universal requirement. If essentials are uncovered, do not force contributions. After using the reserve, rebuild it gradually without neglecting obligations.",
+    "example": "Essentials IDR 2,000,000 a month * 3 months = IDR 6,000,000 target. A balance of IDR 500,000 leaves IDR 5,500,000 to build. Adding IDR 100,000 when affordable is still a step.",
+    "exercise": "Calculate a first target below. Write one emergency and one routine bill to keep separate.",
+    "questions": [
+      {
+        "question": "Three-month target in the example?",
+        "options": ["IDR 6,000,000", "IDR 2,000,000", "IDR 500,000"],
+        "explanation": "Target = monthly essentials * months of coverage."
+      },
+      {
+        "question": "Which is a routine bill?",
+        "options": [
+          "Rent with a known schedule",
+          "Sudden job loss",
+          "Unexpected medical treatment"
+        ],
+        "explanation": "Known scheduled costs belong in bill reservations."
+      },
+      {
+        "question": "Essentials uncovered: the first step?",
+        "options": [
+          "Prioritize essentials",
+          "Lock money in risky investments",
+          "Skip food to reach the target"
+        ],
+        "explanation": "Build resilience while protecting basic needs."
+      }
+    ]
+  },
+  "irregular": {
+    "title": "Planning with irregular income",
+    "objectives": [
+      "Plan each receipt and state the planning horizon assumption."
+    ],
+    "difficulty": "Foundation",
+    "body": "Your best month is not necessarily a normal month. Record funds after receipt, decide how long they must last and check bills before the next payment. If its date is uncertain, choose a reasonable horizon and review it when circumstances change.\nExpected income helps preparation but cannot be spent as if received. For a second payment, account for reserves and needs already funded to avoid duplicate allocations. When funds fall short, pause new wants and optional goals; using emergency reserves should be a conscious decision.",
+    "example": "A freelancer receives IDR 1,500,000. Fifteen-day needs are IDR 1,000,000 with IDR 300,000 already reserved: new funding need is IDR 700,000, leaving IDR 800,000 before other reserves and goals.",
+    "exercise": "Choose a horizon for the next receipt. List bills due before then and mark those already funded.",
+    "questions": [
+      {
+        "question": "New essential funding in the example?",
+        "options": ["IDR 700,000", "IDR 1,000,000", "IDR 1,800,000"],
+        "explanation": "1,000,000 - 300,000 = 700,000."
+      },
+      {
+        "question": "A payment that is only promised?",
+        "options": [
+          "Is not available balance yet",
+          "Can already be allocated",
+          "Will certainly arrive on time"
+        ],
+        "explanation": "Only actual receipts are allocated."
+      },
+      {
+        "question": "A second receipt must consider?",
+        "options": [
+          "Reserves already available",
+          "All the same needs from zero",
+          "A friend's income"
+        ],
+        "explanation": "Existing reserves reduce new funding needs."
+      }
+    ]
+  },
+  "bills": {
+    "title": "Bills: reserved does not mean paid",
+    "objectives": ["Separate funding, payment, due dates and recurrence."],
+    "difficulty": "Foundation",
+    "body": "List each obligation's amount, due date and priority. Rent, utilities, minimum repayments and family support may be essential. Review optional subscriptions. A partial payment reduces what is owed; a reservation only restricts the funds' use.\nLink the expense to the bill so a payment is not counted twice. A monthly bill anchored to the 31st falls on the last day of a shorter month, then returns to the 31st. If its schedule or amount changes, end the old schedule and create a replacement after reviewing reservations.",
+    "example": "Rent bill IDR 800,000. A reservation of IDR 500,000 is not payment. After paying IDR 200,000 from it: unpaid bill IDR 600,000, reserve IDR 300,000, funding gap IDR 300,000.",
+    "exercise": "Add one known obligation. Check its funding and payment status separately before saving.",
+    "questions": [
+      {
+        "question": "Unpaid amount after the example payment?",
+        "options": ["IDR 600,000", "IDR 300,000", "IDR 800,000"],
+        "explanation": "800,000 - 200,000 = 600,000; reservations do not pay the debt."
+      },
+      {
+        "question": "Fully funded means?",
+        "options": [
+          "Funds are reserved; payment may not have happened",
+          "Definitely paid",
+          "Income increased"
+        ],
+        "explanation": "Funding and payment are different statuses."
+      },
+      {
+        "question": "A bill due on the 31st in February 2028?",
+        "options": ["February 29", "February 31", "Skip the month"],
+        "explanation": "The schedule clamps to the leap month's last day."
+      }
+    ]
+  },
+  "goals": {
+    "title": "Realistic goals and saving habits",
+    "objectives": [
+      "Turn a goal into an amount, deadline and reviewable contribution."
+    ],
+    "difficulty": "Foundation",
+    "body": "Define why the goal matters, its cost, existing savings and deadline. Divide the remaining amount by available periods, then compare with surplus after essentials and basic resilience. A required contribution is not a promise that it is affordable.\nUse small contributions when there is room and review after income arrives. If the required amount is too high, change the deadline, target cost or income strategy rather than sacrificing essentials. Measure progress from actual savings instead of assumed investment returns.",
+    "example": "Laptop IDR 6,000,000, saved IDR 1,200,000, 12 months remaining. (6,000,000 - 1,200,000) / 12 = IDR 400,000 per month. If surplus is IDR 200,000, review the deadline.",
+    "exercise": "Enter the remaining cost and months below. Compare the result with funds safely available after obligations.",
+    "questions": [
+      {
+        "question": "Monthly contribution in the example?",
+        "options": ["IDR 400,000", "IDR 500,000", "IDR 100,000"],
+        "explanation": "Remaining 4,800,000 divided by 12 = 400,000."
+      },
+      {
+        "question": "If the contribution is unaffordable?",
+        "options": [
+          "Review the deadline or target cost",
+          "Cut necessary medicine",
+          "Assume guaranteed returns"
+        ],
+        "explanation": "Adapt the plan to real circumstances."
+      },
+      {
+        "question": "Goal progress should be based on?",
+        "options": [
+          "Funds actually reserved",
+          "A promised bonus",
+          "Imagined returns"
+        ],
+        "explanation": "Actual funds keep progress honest."
+      }
+    ]
+  },
+  "inflation": {
+    "title": "Inflation and purchasing power",
+    "objectives": [
+      "Understand price changes and review essential-cost estimates."
+    ],
+    "difficulty": "Foundation",
+    "body": "Inflation describes a sustained broad increase in prices; a rise in one item does not represent all prices. As prices rise, the same money buys less. Each household's costs may change differently.\nReview essential estimates and goals using current prices. The calculator below uses an assumed one-year increase, not current inflation data or a forecast. Higher costs do not mean you failed at budgeting. Avoid chasing high returns without understanding the risks just to beat inflation.",
+    "example": "An IDR 1,000,000 basket with an assumed 5% increase costs IDR 1,050,000 after one year: IDR 50,000 more. The 5% is illustrative.",
+    "exercise": "Choose an essential cost and assumed price change. Calculate a new estimate, then check actual prices before changing the budget.",
+    "questions": [
+      {
+        "question": "New cost in the example?",
+        "options": ["IDR 1,050,000", "IDR 950,000", "IDR 1,500,000"],
+        "explanation": "1,000,000 * 1.05 = 1,050,000."
+      },
+      {
+        "question": "The exercise's 5% is?",
+        "options": [
+          "An illustrative assumption",
+          "An official BI forecast",
+          "A return guarantee"
+        ],
+        "explanation": "The exercise does not claim an actual inflation rate."
+      },
+      {
+        "question": "One item becoming dearer means?",
+        "options": [
+          "Not necessarily broad price inflation",
+          "Every price rose equally",
+          "Income certainly increased"
+        ],
+        "explanation": "Inflation concerns sustained broad price changes."
+      }
+    ]
+  },
+  "growth": {
+    "title": "Compound growth and investment risk",
+    "objectives": [
+      "Understand compounding without assuming investment returns are certain."
+    ],
+    "difficulty": "Foundation",
+    "body": "Compounding applies later growth to earlier growth as well as the starting amount. A simple calculation assumes a fixed rate, reinvested returns and no fees or tax. Real products may have fees, losses, withdrawal restrictions and variable returns.\nMatch risk and access to the time horizon. Near-term bills and emergencies require suitable access. Check provider authorization and read product risks; authorization does not guarantee profit. FinCheck does not recommend products or promise returns.",
+    "example": "Illustration: IDR 1,000,000 growing at 5% annually for two years becomes IDR 1,050,000, then IDR 1,102,500. The second-year increase is IDR 52,500. This is not a product forecast.",
+    "exercise": "Change the starting amount and years in the fixed 5% exercise. Write two reasons actual results could differ.",
+    "questions": [
+      {
+        "question": "Two-year ending amount in the example?",
+        "options": ["IDR 1,102,500", "IDR 1,100,000", "IDR 2,000,000"],
+        "explanation": "1,000,000 * 1.05 * 1.05 = 1,102,500."
+      },
+      {
+        "question": "What does the illustration omit?",
+        "options": [
+          "Fees, tax and variable returns",
+          "Compounding",
+          "The initial amount"
+        ],
+        "explanation": "A simple assumption is not a full product description."
+      },
+      {
+        "question": "Does authorization guarantee profit?",
+        "options": [
+          "No, risks still need examination",
+          "Yes, always",
+          "No need to read terms"
+        ],
+        "explanation": "Authorization and investment risk are separate checks."
+      }
+    ]
+  },
+  "debt": {
+    "title": "Debt, interest and minimum obligations",
+    "objectives": [
+      "Distinguish loan principal, interest, fees and minimum payments."
+    ],
+    "difficulty": "Foundation",
+    "body": "A loan has principal, interest rules, fees, a schedule and possible penalties. Read total obligations rather than just a small-looking installment. Flat and effective interest cannot be compared using advertised percentages alone without understanding the calculation basis. Minimum payments may reduce principal slowly.\nInclude minimum commitments and family support in essentials. If unable to pay, contact the authorized lender about options rather than relying on new expensive debt. Extra repayment should account for essentials, basic reserves and early-repayment terms.",
+    "example": "Illustrative simple interest for one month: IDR 1,000,000 principal * 2% = IDR 20,000. A payment of IDR 120,000 with no other fees reduces principal by IDR 100,000. This does not simulate a specific contract.",
+    "exercise": "Read a loan agreement or example. Note its interest basis, all fees, deadlines and total payable. Do not enter account numbers.",
+    "questions": [
+      {
+        "question": "One-month interest in the example?",
+        "options": ["IDR 20,000", "IDR 120,000", "IDR 200,000"],
+        "explanation": "1,000,000 * 2% = 20,000."
+      },
+      {
+        "question": "Minimum obligations are recorded as?",
+        "options": ["Essentials", "New income", "Investment profit"],
+        "explanation": "Omitting them understates essential commitments."
+      },
+      {
+        "question": "If you cannot pay?",
+        "options": [
+          "Contact the authorized lender about options",
+          "Take expensive debt without review",
+          "Ignore all notices"
+        ],
+        "explanation": "Early discussion helps clarify options without guaranteeing relief."
+      }
+    ]
+  },
+  "safety": {
+    "title": "Recognize fraud and check risks",
+    "objectives": ["Use Legal and Logical checks and protect credentials."],
+    "difficulty": "Foundation",
+    "body": "OJK encourages Legal and Logical checks: verify the appropriate authorization through official channels and examine whether promised returns are plausible. High returns without risk, pressure to transfer immediately and jobs demanding increasing deposits are warning signs. Authorization is not a profit guarantee.\nDo not share PINs, passwords or one-time codes. Contact the institution using an official address found independently rather than a suspicious sender's link. If affected, preserve evidence and promptly contact the relevant provider through official channels. FinCheck does not transfer money or need bank-account access.",
+    "example": "A job offers IDR 100,000 commission but asks for deposits of IDR 500,000, then IDR 1,000,000. Total requested: IDR 1,500,000. Promised commission does not make the deposits safe.",
+    "exercise": "Write the steps for checking a provider's authorization and official channel without opening a suspicious message link.",
+    "questions": [
+      {
+        "question": "Increasing deposit requests are?",
+        "options": [
+          "A warning sign to investigate",
+          "Proof of guaranteed profit",
+          "A requirement of every legitimate job"
+        ],
+        "explanation": "OJK describes task scams with repeated deposits."
+      },
+      {
+        "question": "Who should receive your one-time code?",
+        "options": [
+          "Do not share it with anyone",
+          "A caller claiming to be staff",
+          "A friend in an investment group"
+        ],
+        "explanation": "Codes grant sensitive access; use them only in an official flow you initiated."
+      },
+      {
+        "question": "Legal and Logical means?",
+        "options": [
+          "Check authorization and plausibility of returns",
+          "Trust popularity alone",
+          "Ignore risk if authorized"
+        ],
+        "explanation": "Both checks matter and neither guarantees returns."
+      }
+    ]
+  }
+}

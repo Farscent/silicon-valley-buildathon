@@ -1,6 +1,11 @@
 import { DatabaseSync } from "node:sqlite";
+import { backupDatabase } from "./backups.ts";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { migrateRecovery } from "./account-recovery.ts";
+import { migrateEducation } from "./education.ts";
+import { migrateLedger } from "./ledger.ts";
+import { migrateObligations } from "./obligations.ts";
 export function openDb(path: string) {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
@@ -12,5 +17,27 @@ export function openDb(path: string) {
     CREATE INDEX IF NOT EXISTS events_user ON events(user_id,created_at);
     CREATE TABLE IF NOT EXISTS preferences(user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,locale TEXT NOT NULL CHECK(locale IN ('id-ID','en-US')));
   `);
+  const ledgerExists = !!db
+    .prepare(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='ledger_origins'",
+    )
+    .get();
+  const reservationColumn =
+    ledgerExists &&
+    (
+      db.prepare("PRAGMA table_info(transactions)").all() as { name: string }[]
+    ).some((column) => column.name === "reservation_used");
+  if (
+    path !== ":memory:" &&
+    (!ledgerExists || !reservationColumn) &&
+    Number(
+      (db.prepare("SELECT COUNT(*) AS n FROM users").get() as { n: number }).n,
+    ) > 0
+  )
+    backupDatabase(db, path + ".pre-v2-" + Date.now() + ".sqlite");
+  migrateLedger(db);
+  migrateObligations(db);
+  migrateEducation(db);
+  migrateRecovery(db);
   return db;
 }

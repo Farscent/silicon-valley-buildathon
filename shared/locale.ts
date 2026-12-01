@@ -15,6 +15,7 @@ export function formatMoney(value: number, locale: Locale = "id-ID") {
 }
 export function formatDate(value: string, locale: Locale = "id-ID") {
   return new Intl.DateTimeFormat(locale, {
+    timeZone: "Asia/Jakarta",
     day: "numeric",
     month: "short",
     year: "numeric",

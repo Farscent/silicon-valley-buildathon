@@ -1,6 +1,39 @@
 import type { Locale } from "./locale.ts";
 // Stable codes are transport identifiers; display messages never become database identifiers.
 export const errorMessages = {
+  SERVER_VERSION_MISMATCH: [
+    "Versi server FinCheck belum sesuai. Hentikan proses FinCheck lama, jalankan npm run dev dari folder proyek ini, lalu muat ulang halaman.",
+    "The FinCheck backend is out of date. Stop the old FinCheck process, run npm run dev from this project, then reload the page.",
+  ],
+  LEDGER_MISMATCH: [
+    "Catatan dan saldo belum selaras. Hentikan server lama dan hubungi pengelola untuk rekonsiliasi; data tidak diubah.",
+    "The ledger and balances do not reconcile. Stop older server versions and contact the operator for reconciliation; no data was changed.",
+  ],
+  MAIL_UNAVAILABLE: [
+    "Pengiriman email belum tersedia. Hubungi pengelola atau coba lagi nanti.",
+    "Email delivery is unavailable. Contact the operator or try later.",
+  ],
+  EMAIL_NOT_VERIFIED: [
+    "Verifikasi email sebelum masuk. Gunakan kirim verifikasi di bawah.",
+    "Verify your email before signing in. Use the verification request below.",
+  ],
+  INVALID_ACCOUNT_TOKEN: [
+    "Tautan tidak valid atau kedaluwarsa. Minta tautan baru.",
+    "The link is invalid or expired. Request a new link.",
+  ],
+  RECONCILIATION_REQUIRED: [
+    "Koreksi ini melebihi dana yang tersedia. Tinjau dan pindahkan alokasi yang terpengaruh sebelum mencoba lagi.",
+    "This correction exceeds available funds. Review and explicitly reallocate affected reserves before retrying.",
+  ],
+  RESERVED_FUNDS: [
+    "Dana ini dicadangkan untuk tagihan. Ubah cadangan terlebih dahulu.",
+    "These funds are reserved for bills. Update the reservation first.",
+  ],
+  BILL_NOT_FOUND: ["Tagihan tidak ditemukan.", "The bill was not found."],
+  BILL_OVERPAYMENT: [
+    "Nominal melebihi sisa tagihan.",
+    "The amount exceeds the unpaid bill.",
+  ],
   AI_INTERPRETATION_UNCLEAR: [
     "Nominal atau jenis catatan belum jelas. Tambahkan rincian atau gunakan formulir manual.",
     "The amount or record type is unclear. Add details or use the manual form.",

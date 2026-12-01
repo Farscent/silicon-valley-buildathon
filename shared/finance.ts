@@ -56,6 +56,11 @@ export function allocate(
   state: Snapshot,
   income: number,
   days: number,
+  options?: {
+    essentialNeed?: number;
+    emergencyPercent?: number;
+    goalPercent?: number;
+  },
 ): Allocation {
   money(income);
   money(state.profile.monthlyEssentials);
@@ -69,10 +74,25 @@ export function allocate(
     emergencyMonths > 12
   )
     throw new Error("Target dana darurat tidak valid.");
-  const essentialNeed = Math.max(
-    0,
-    Math.ceil((monthlyEssentials * days) / 30) - state.balances.essentials,
-  );
+  const essentialNeed =
+    options?.essentialNeed ??
+    Math.max(
+      0,
+      Math.ceil((monthlyEssentials * days) / 30) - state.balances.essentials,
+    );
+  if (!Number.isSafeInteger(essentialNeed) || essentialNeed < 0)
+    throw new Error("INVALID_REQUIREMENTS");
+  const emergencyPercent = options?.emergencyPercent ?? 40,
+    goalPercent = options?.goalPercent ?? 70;
+  if (
+    !Number.isInteger(emergencyPercent) ||
+    !Number.isInteger(goalPercent) ||
+    emergencyPercent < 0 ||
+    emergencyPercent > 100 ||
+    goalPercent < 0 ||
+    goalPercent > 100
+  )
+    throw new Error("INVALID_PREFERENCES");
   let remaining = income;
   const essentials = Math.min(remaining, essentialNeed);
   remaining -= essentials;
@@ -84,10 +104,13 @@ export function allocate(
   const emergency = Math.min(
     remaining,
     emergencyGap,
-    Math.max(Math.min(starterGap, remaining), Math.floor(remaining * 0.4)),
+    Math.max(
+      Math.min(starterGap, remaining),
+      Math.floor((remaining * emergencyPercent) / 100),
+    ),
   );
   remaining -= emergency;
-  const goalBudget = Math.floor(remaining * 0.7);
+  const goalBudget = Math.floor((remaining * goalPercent) / 100);
   let goalRemaining = goalBudget;
   const goals = [...state.goals]
     .sort(

@@ -1,4 +1,6 @@
+import { installRecovery, type MailConfig } from "./account-recovery.ts";
 import express, { type Request } from "express";
+import { API_VERSION } from "../shared/api-version.ts";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import {
@@ -19,7 +21,20 @@ import {
   type Snapshot,
   type Allocation,
 } from "../shared/finance.ts";
-import { explainWithQwen, interpretEntry, QwenError } from "./qwen.ts";
+import { userTools } from "./ai-tools.ts";
+import { aiConfigured, probeProvider } from "./provider.ts";
+import {
+  explainWithQwen,
+  interpretEntry,
+  interpretEntries,
+  QwenError,
+} from "./qwen.ts";
+import { DomainError } from "./domain.ts";
+import { recordFinancialCommand, assertLedger } from "./ledger.ts";
+import { ensureReservations, payment, planContext } from "./obligations.ts";
+import { today, validDate } from "../shared/dates.ts";
+import { installEducation } from "./education.ts";
+import { installV2 } from "./v2.ts";
 import { lessons } from "../shared/lessons.ts";
 import { normalizeLocale } from "../shared/locale.ts";
 import {
@@ -41,13 +56,15 @@ const profileSchema = z
   })
   .strict();
 const id = z.string().uuid();
-type State = Snapshot & {
+export type State = Snapshot & {
   onboarded: boolean;
   revision: number;
   completedLessons: string[];
 };
 type SessionRequest = Request & { userId?: string };
-type Config = {
+type Config = MailConfig & {
+  qwenProvider?: "ollama" | "dashscope" | "fallback";
+  trustProxy?: boolean;
   secureCookie?: boolean;
   qwenKey?: string;
   qwenBase?: string;
@@ -81,6 +98,7 @@ function empty(name: string): State {
 }
 export function createApp(db: DatabaseSync, config: Config = {}) {
   const app = express();
+  if (config.trustProxy) app.set("trust proxy", 1);
   app.disable("x-powered-by");
   app.disable("etag");
   app.use(
@@ -100,6 +118,7 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
     }),
   );
   app.use("/api", (_req, res, next) => {
+    res.set("X-FinCheck-API-Version", API_VERSION);
     res.set("Cache-Control", "no-store");
     const locale = normalizeLocale(
       _req.get("x-fincheck-locale") ?? _req.get("accept-language"),
@@ -147,9 +166,35 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
     }) as typeof res.json;
     next();
   });
-  app.get("/api/health", (_req, res) =>
-    res.json({ application: "fincheck", status: "ok" }),
-  );
+  const metrics = { requests: 0, errors: 0, totalLatencyMs: 0, aiFailures: 0 };
+  app.use("/api", (_req, res, next) => {
+    const start = performance.now();
+    res.once("finish", () => {
+      const duration = Math.round(performance.now() - start);
+      metrics.requests++;
+      metrics.totalLatencyMs += duration;
+      if (res.statusCode >= 400) metrics.errors++;
+      if (res.statusCode >= 500)
+        console.warn(
+          JSON.stringify({
+            event: "api_error",
+            requestId: res.get("X-Request-Id"),
+            status: res.statusCode,
+            latencyMs: duration,
+          }),
+        );
+    });
+    next();
+  });
+  app.get("/api/health", (_req, res) => {
+    db.prepare("SELECT 1").get();
+    res.json({
+      application: "fincheck",
+      status: "ok",
+      database: "ok",
+      apiVersion: API_VERSION,
+    });
+  });
   app.use("/api", (req, res, next) => {
     if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
       const origin = req.get("origin");
@@ -176,6 +221,7 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
     message: { error: "Terlalu banyak percobaan. Coba lagi dalam 15 menit." },
   });
   app.use("/api/auth", authLimit);
+  const recovery = installRecovery(app, db, config);
   function load(userId: string): State {
     const row = db
       .prepare("SELECT state FROM accounts WHERE user_id=?")
@@ -254,10 +300,19 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
         userId,
         input.locale ?? "id-ID",
       );
+      db.prepare("INSERT INTO ledger_origins VALUES (?,?,0)").run(
+        userId,
+        today(),
+      );
       db.exec("COMMIT");
     } catch (e) {
       db.exec("ROLLBACK");
       throw e;
+    }
+    if (config.requireEmailVerification) {
+      await recovery.issue(input.email, "verify");
+      res.status(201).json({ ok: true, requiresVerification: true });
+      return;
     }
     setSession(res, userId);
     res.status(201).json({ ok: true });
@@ -273,6 +328,8 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
     const actual = (await scrypt(input.password, salt, 64)) as Buffer;
     if (!user || !timingSafeEqual(actual, Buffer.from(expected, "hex")))
       throw new HttpError(401, "Email atau kata sandi tidak cocok.");
+    if (config.requireEmailVerification && !recovery.verified(user.id))
+      throw new DomainError("EMAIL_NOT_VERIFIED", 403);
     setSession(res, user.id);
     res.json({ ok: true });
   });
@@ -282,6 +339,10 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
       .get(session(req), Date.now()) as { user_id: string } | undefined;
     if (!row) {
       res.status(401).json({ error: "Silakan masuk untuk melanjutkan." });
+      return;
+    }
+    if (config.requireEmailVerification && !recovery.verified(row.user_id)) {
+      res.status(403).json({ error: { code: "EMAIL_NOT_VERIFIED" } });
       return;
     }
     req.userId = row.user_id;
@@ -311,11 +372,21 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
       }[]
     ).map((row) => ({ ...row, payload: JSON.parse(row.payload) }));
   }
-  app.get("/api/state", (req: SessionRequest, res) =>
+  app.get("/api/state", (req: SessionRequest, res) => {
+    const current = load(req.userId!);
+    const essentialFundingShortfall = current.onboarded
+      ? planContext(db, req.userId!, current, 0, current.profile.horizonDays)
+          .plan.shortfall
+      : 0;
     res.json({
-      ...load(req.userId!),
+      ...current,
+      essentialFundingShortfall,
+      safeToSpend: Math.max(
+        0,
+        current.balances.flexible - essentialFundingShortfall,
+      ),
       events: events(req.userId!),
-      aiAvailable: !!config.qwenKey,
+      aiAvailable: aiConfigured(config),
       accountId: req.userId!,
       locale:
         (
@@ -323,8 +394,8 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
             .prepare("SELECT locale FROM preferences WHERE user_id=?")
             .get(req.userId!) as { locale: string } | undefined
         )?.locale ?? "id-ID",
-    }),
-  );
+    });
+  });
   app.post("/api/preferences", (req: SessionRequest, res) => {
     const input = z
       .object({ locale: z.enum(["id-ID", "en-US"]) })
@@ -356,6 +427,29 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
             )?.locale ?? "id-ID",
         },
         events: all,
+        transactions: db
+          .prepare("SELECT * FROM transactions WHERE user_id=?")
+          .all(req.userId!),
+        transactionRevisions: db
+          .prepare("SELECT * FROM transaction_revisions WHERE user_id=?")
+          .all(req.userId!),
+        bills: db
+          .prepare("SELECT * FROM bills WHERE user_id=?")
+          .all(req.userId!),
+        reservations: db
+          .prepare("SELECT * FROM bill_reservations WHERE user_id=?")
+          .all(req.userId!),
+        planningPreferences:
+          db
+            .prepare("SELECT * FROM planning_preferences WHERE user_id=?")
+            .get(req.userId!) ?? null,
+        planningWindow:
+          db
+            .prepare("SELECT * FROM planning_windows WHERE user_id=?")
+            .get(req.userId!) ?? null,
+        learning: db
+          .prepare("SELECT * FROM learning_results WHERE user_id=?")
+          .all(req.userId!),
       });
   });
   function command(
@@ -372,22 +466,52 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
         )
         .get(req.userId!, commandId) as
         { kind: string; payload: string } | undefined;
+      const requestHash = hash(JSON.stringify(req.body));
       if (existing) {
+        const fingerprint = db
+          .prepare(
+            "SELECT hash FROM command_fingerprints WHERE user_id=? AND command_id=?",
+          )
+          .get(req.userId!, commandId) as { hash: string } | undefined;
+        if (fingerprint && fingerprint.hash !== requestHash)
+          throw new HttpError(409, "ID permintaan sudah digunakan.");
         if (existing.kind !== kind)
           throw new HttpError(409, "ID permintaan sudah digunakan.");
         db.exec("COMMIT");
         return { duplicate: true, payload: JSON.parse(existing.payload) };
       }
       const state = load(req.userId!);
+      assertLedger(db, req.userId!, state);
+      const before = structuredClone(state);
       const payload = mutate(state);
+      ensureReservations(db, req.userId!, state);
+      const eventId = randomUUID(),
+        at = new Date().toISOString();
+      recordFinancialCommand(
+        db,
+        req.userId!,
+        eventId,
+        kind,
+        payload,
+        before,
+        state,
+        req.body,
+        at,
+      );
+      assertLedger(db, req.userId!, state);
       save(req.userId!, state);
       db.prepare("INSERT INTO events VALUES (?,?,?,?,?,?)").run(
-        randomUUID(),
+        eventId,
         req.userId!,
         kind,
         JSON.stringify(payload),
-        new Date().toISOString(),
+        at,
         commandId,
+      );
+      db.prepare("INSERT INTO command_fingerprints VALUES (?,?,?)").run(
+        req.userId!,
+        commandId,
+        requestHash,
       );
       db.exec("COMMIT");
       return { duplicate: false, payload };
@@ -428,6 +552,13 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
       amount: positive,
       days: z.number().int().min(1).max(365),
       source: z.string().trim().min(1).max(80),
+      transactionDate: z
+        .string()
+        .refine((v) => validDate(v) && v <= today())
+        .optional(),
+      category: z
+        .enum(["income", "salary", "freelance", "business", "gift", "other"])
+        .optional(),
     })
     .strict();
   app.post("/api/income/preview", (req: SessionRequest, res) => {
@@ -435,8 +566,16 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
     const state = load(req.userId!);
     if (!state.onboarded)
       throw new HttpError(400, "Lengkapi profil terlebih dahulu.");
-    const plan = allocate(state, input.amount, input.days);
+    const { plan, context } = planContext(
+      db,
+      req.userId!,
+      state,
+      input.amount,
+      input.days,
+      input.transactionDate ?? today(),
+    );
     res.json({
+      context,
       plan,
       explanation: explain(plan, res.locals.locale),
       revision: state.revision,
@@ -455,7 +594,14 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
             409,
             "Saldo berubah. Buat pratinjau baru sebelum konfirmasi.",
           );
-        const plan = allocate(state, input.amount, input.days);
+        const { plan, context } = planContext(
+          db,
+          req.userId!,
+          state,
+          input.amount,
+          input.days,
+          input.transactionDate ?? today(),
+        );
         state.balances.essentials += plan.essentials;
         state.balances.emergency += plan.emergency;
         state.balances.flexible += plan.flexible;
@@ -465,7 +611,17 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
           if (v > MAX_MONEY)
             throw new HttpError(400, "Saldo melebihi batas aplikasi.");
         });
-        return { source: input.source, amount: input.amount, plan };
+        if ((input.transactionDate ?? today()) === today())
+          db.prepare(
+            "INSERT INTO planning_windows VALUES (?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET start_date=excluded.start_date,end_date=excluded.end_date,days=excluded.days",
+          ).run(req.userId!, context.start, context.end, input.days);
+        return {
+          source: input.source,
+          amount: input.amount,
+          plan,
+          context,
+          snapshotRevision: state.revision + 1,
+        };
       }),
     );
   });
@@ -487,7 +643,13 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
           input.monthlyEssentials ?? state.profile.monthlyEssentials,
       },
     };
-    const plan = allocate(scenario, input.amount, input.days);
+    const { plan } = planContext(
+      db,
+      req.userId!,
+      scenario,
+      input.amount,
+      input.days,
+    );
     res.json({
       plan,
       explanation: explain(plan, res.locals.locale),
@@ -495,7 +657,7 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
     });
   });
   app.post(
-    "/api/entries/interpret",
+    ["/api/entries/interpret", "/api/entries/interpret-batch"],
     rateLimit({
       windowMs: 60000,
       limit: 10,
@@ -510,19 +672,25 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
         })
         .strict()
         .parse(req.body);
-      if (!config.qwenKey) {
+      if (!aiConfigured(config)) {
         res.status(503).json({ error: { code: "AI_UNAVAILABLE" } });
         return;
       }
       try {
-        const draft = await interpretEntry(
+        const batch = req.path.endsWith("interpret-batch");
+        const interpreted = await (batch ? interpretEntries : interpretEntry)(
           config,
           input.text,
           normalizeLocale(input.locale ?? res.locals.locale),
           load(req.userId!).profile.horizonDays,
         );
-        res.json({ draft, requiresConfirmation: true });
+        res.json({
+          draft: Array.isArray(interpreted) ? interpreted[0] : interpreted,
+          ...(Array.isArray(interpreted) ? { drafts: interpreted } : {}),
+          requiresConfirmation: true,
+        });
       } catch (error) {
+        metrics.aiFailures++;
         console.warn("[FinCheck interpretation]", {
           requestId: res.get("X-Request-Id"),
           reason:
@@ -641,12 +809,46 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
         goalId: id.optional(),
         amount: positive,
         note: z.string().trim().min(1).max(160),
+        transactionDate: z
+          .string()
+          .refine((v) => validDate(v) && v <= today())
+          .optional(),
+        category: z
+          .enum([
+            "essentials",
+            "emergency",
+            "goal",
+            "flexible",
+            "rent",
+            "food",
+            "transport",
+            "utilities",
+            "education",
+            "debt",
+            "family",
+            "subscription",
+            "other",
+          ])
+          .optional(),
+        billInstanceId: z.string().max(80).optional(),
         commandId: id,
       })
       .strict()
       .parse(req.body);
     res.json(
       command(req, "movement", input.commandId, (state) => {
+        let reservationUsed = 0;
+        if (input.billInstanceId) {
+          if (input.envelope !== "essentials")
+            throw new DomainError("VALIDATION_ERROR");
+          const original = payment(
+            db,
+            req.userId!,
+            input.billInstanceId,
+            input.amount,
+          );
+          reservationUsed = Math.min(original.reserved, input.amount);
+        }
         if (input.envelope === "goal") {
           const goal = state.goals.find((g) => g.id === input.goalId);
           if (!goal) throw new HttpError(404, "Tujuan tidak ditemukan.");
@@ -658,7 +860,7 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
             throw new HttpError(400, "Nominal melebihi saldo amplop.");
           state.balances[input.envelope] -= input.amount;
         }
-        return input;
+        return input.billInstanceId ? { ...input, reservationUsed } : input;
       }),
     );
   });
@@ -719,7 +921,7 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
           locale,
         ),
       });
-      if (!config.qwenKey) {
+      if (!aiConfigured(config)) {
         res.json(fallback());
         return;
       }
@@ -733,6 +935,7 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
           latestPlan,
           input.question,
           locale,
+          userTools(db, req.userId!, state, locale),
         );
         res.json({
           mode: "qwen",
@@ -741,6 +944,7 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
           notice: financialText("aiNotice", locale),
         });
       } catch (error) {
+        metrics.aiFailures++;
         console.warn("[FinCheck Qwen]", {
           requestId: res.get("X-Request-Id"),
           reason:
@@ -755,6 +959,11 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
       }
     },
   );
+  installV2(app, db, { load, command });
+  installEducation(app, db, load);
+  app.get("/api/ai/status", async (_req, res) =>
+    res.json(await probeProvider(config)),
+  );
   app.use("/api", (_req, res) =>
     res.status(404).json({ error: "Endpoint tidak ditemukan." }),
   );
@@ -765,6 +974,10 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
       res: express.Response,
       _next: express.NextFunction,
     ) => {
+      if (err instanceof DomainError) {
+        res.status(err.status).json({ error: { code: err.code } });
+        return;
+      }
       if (err instanceof z.ZodError) {
         res.status(400).json({
           error: {

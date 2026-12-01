@@ -1,3 +1,17 @@
+# Current V2 architecture
+
+React/Vite + Express/TypeScript + Node SQLite remain the stack. Authoritative financial rules are shared pure functions plus server ledger/obligation services, not AI output. See [financial accounting](FINANCIAL_ACCOUNTING.md) for the current rules and migration details.
+
+New tables: `transactions`, `ledger_origins`, `transaction_revisions`, `command_fingerprints`, `bills`, `bill_reservations`, `planning_preferences`, `planning_windows`, `learning_results`, `account_security`, `account_tokens`. Existing tables and identifiers remain. Every private route scopes to the authenticated session. Financial commands are atomic; V2 quiz completion updates use their own transaction without incrementing financial revisions. Preferences never change balances.
+
+Modules: `server/ledger.ts`, `obligations.ts`, `v2.ts`, `education.ts`, `provider.ts`, `qwen.ts`, `ai-tools.ts`, `account-recovery.ts`, `backups.ts`. Modular React V2 screens extend the original app. One centralized API client handles JSON envelopes, response validation, timeouts and network errors. Uniform error codes are bilingual.
+
+Qwen provider settings are server-only. Hosted uses OpenAI-compatible completion APIs; local uses documented Ollama native chat/structured formats. Selected read-only tool schemas minimize model context; authoritative tools validate arguments and close over authenticated identity. No mutation tool exists. Local JSON tool selection and hosted function calls normalize to the same allowlisted orchestration contract. A provider can fail or misinterpret; manual/deterministic functions remain available. See QWEN_EVALUATION.md for actual verification limits.
+
+Deployment is one process with a durable SQLite volume and HTTPS proxy; Docker definition is supplied, public deployment is not operational. Old architecture notes below describe the pre-V2 baseline and are retained as history, not the current feature boundary.
+
+---
+
 # Architecture and invariants
 
 ## Request path

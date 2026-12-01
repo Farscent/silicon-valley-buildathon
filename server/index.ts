@@ -4,34 +4,8 @@ import { ports } from "../shared/config.ts";
 async function main() {
   if (existsSync(".env")) process.loadEnvFile(".env");
   const { apiPort } = ports(process.env, false);
-  const base =
-    process.env.QWEN_BASE_URL?.trim() ||
-    "https://dashscope-intl.aliyuncs.com/compatible-mode/v1";
-  const allowed = new Set([
-    "dashscope-intl.aliyuncs.com",
-    "dashscope.aliyuncs.com",
-    "dashscope-us.aliyuncs.com",
-  ]);
-  let url: URL;
-  try {
-    url = new URL(base);
-  } catch {
-    throw new Error(
-      "QWEN_BASE_URL must be an official HTTPS DashScope endpoint.",
-    );
-  }
-  if (
-    url.protocol !== "https:" ||
-    !allowed.has(url.hostname) ||
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash ||
-    url.pathname.replace(/\/$/, "") !== "/compatible-mode/v1"
-  )
-    throw new Error(
-      "QWEN_BASE_URL must use an official HTTPS DashScope /compatible-mode/v1 endpoint.",
-    );
+  const { providerSettings } = await import("./provider.ts");
+  const qwen = providerSettings(process.env);
   const development = process.env.FINCHECK_DEV === "1";
   const dist = resolve("dist");
   if (!development && !existsSync(resolve(dist, "index.html")))
@@ -47,9 +21,9 @@ async function main() {
   const db = openDb(process.env.DATABASE_PATH?.trim() || "./data/ruang.sqlite");
   const app = createApp(db, {
     secureCookie: process.env.COOKIE_SECURE === "true",
-    qwenKey: process.env.QWEN_API_KEY?.trim(),
-    qwenBase: base.replace(/\/$/, ""),
-    qwenModel: process.env.QWEN_MODEL?.trim() || "qwen-plus",
+    ...qwen,
+    trustProxy: process.env.TRUST_PROXY === "true",
+    ...(await import("./account-recovery.ts")).mailConfiguration(process.env),
   });
   if (!development) {
     app.use(
@@ -65,7 +39,7 @@ async function main() {
       res.sendFile(resolve(dist, "index.html")),
     );
   }
-  const server = app.listen(apiPort, "127.0.0.1");
+  const server = app.listen(apiPort, process.env.HOST?.trim() || "127.0.0.1");
   server.on("error", (error: NodeJS.ErrnoException) => {
     console.error(
       `[FinCheck startup] ${error.code === "EADDRINUSE" ? `Port ${apiPort} is already in use. Stop the existing API process or choose another PORT.` : `Could not listen on port ${apiPort} (${error.code ?? error.name}).`}`,
@@ -74,21 +48,34 @@ async function main() {
     process.exitCode = 1;
   });
   server.on("listening", () => {
+    if (development)
+      console.log(
+        `[FinCheck dev] API process ${process.pid}; supervisor ${process.ppid}`,
+      );
     console.log(
       `[FinCheck] ${development ? "API" : "Application"}: http://127.0.0.1:${apiPort}`,
     );
     console.log(`[FinCheck] Health: http://127.0.0.1:${apiPort}/api/health`);
     console.log(
-      `[FinCheck] Qwen: ${process.env.QWEN_API_KEY?.trim() ? "configured (server-side)" : "not configured — supported rules-based explanation mode"}`,
+      `[FinCheck] Qwen: ${qwen.qwenProvider !== "fallback" ? `${qwen.qwenProvider} configured; live status requires a probe` : "fallback (no inference configured)"}`,
     );
   });
-  for (const signal of ["SIGTERM", "SIGINT"])
-    process.on(signal, () =>
-      server.close(() => {
-        db.close();
-        process.exit(0);
-      }),
-    );
+  let closing = false;
+  const shutdown = () => {
+    if (closing) return;
+    closing = true;
+    server.close(() => {
+      db.close();
+      process.exit(0);
+    });
+    server.closeIdleConnections();
+  };
+  for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, shutdown);
+  if (development)
+    process.on("message", (message) => {
+      if ((message as { type?: string })?.type === "fincheck:shutdown")
+        shutdown();
+    });
 }
 main().catch((error) => {
   console.error(

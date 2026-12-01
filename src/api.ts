@@ -1,5 +1,6 @@
 import { getLocale } from "./i18n";
 import { requestJson, ApiError } from "../shared/http";
+import { requireApiVersion } from "../shared/api-version";
 export { ApiError };
 export async function api<T = any>(path: string, body?: unknown): Promise<T> {
   try {
@@ -16,8 +17,13 @@ export async function api<T = any>(path: string, body?: unknown): Promise<T> {
         cache: "no-store",
       },
       getLocale(),
-      fetch,
-      path === "/copilot" ? 45000 : 25000,
+      async (input, init) =>
+        requireApiVersion(await fetch(input, init), getLocale()),
+      path === "/copilot"
+        ? 130000
+        : path.startsWith("/entries/interpret")
+          ? 70000
+          : 25000,
     );
   } catch (error) {
     if (import.meta.env.DEV && error instanceof ApiError)

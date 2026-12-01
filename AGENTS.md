@@ -33,3 +33,14 @@ Preserve the distinction between accounts and people, deposits and wealth, surve
 
 ## Commands
 `npm install`, `npm run dev`, `npm test`, `npm run typecheck`, `npm run build`, `npm start`.
+
+## V2 ledger, education and providers
+- Financial operations must reconcile the continuous ledger with materialized envelopes before and after a command. Monthly views never reset anything. Separate actual date from creation/update timestamps; use Jakarta explicitly.
+- Preserve exact historical deltas/snapshots and audit corrections. Preview without mutation, confirm against revisions, reject invalid reversals and protected reserve spending, and never silently move emergency/goal funds.
+- Bills have separate funding and payment status. Reservations are a subset of essentials; linked payments reduce outstanding obligations once. Recurrence retains original anchors and stable instance IDs.
+- Keep lesson/question IDs and quiz meaning across locales. Expand `shared/education.ts` and both education-v2 catalogs; keep legacy exports/API IDs compatible. Reference verification requires opening and inspecting the direct source; pending is never verified.
+- Numeric shorthand extraction must be validated against input evidence. No model-generated balance or amount becomes authoritative. All providers use one orchestration layer; bounded, read-only tool execution derives identity from the session.
+- Never call paid inference in normal tests. Live evaluation is opt-in, synthetic, bounded and reports failures and measured usage honestly. Do not download models automatically.
+- Back up existing persistent databases before a new migration. Restore tests use disposable paths only. Keep public deployment single-origin and persistent; do not claim external operations are live without evidence.
+
+- Breaking API changes must update the shared API contract version. Keep public recovery availability before session enforcement, never expose reset tokens through an unauthenticated HTTP endpoint, and supervise development API reloads without orphaning backend processes. Local recovery links are filesystem-admin operations only.

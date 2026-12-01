@@ -70,3 +70,13 @@ For the provider fixture, run `node --import tsx tests/browser-server.ts` separa
 ## External limits
 
 No DashScope key was supplied. Provider transport, language propagation, schemas, privacy, tools, and failures were tested with mocks; real answer quality, regional availability, billing, and model language adherence were not verified. OS-level PWA install dialogs, formal accessibility certification, penetration testing, and financial impact were not verified. Manifests/icons, service-worker activation, offline shell, and private-cache exclusion were exercised in Chrome. Existing local-demo deployment limitations remain in README.
+
+## V2 verification — 2026-12-01
+
+The current V2 evidence supersedes the pre-V2 external-limit statement above. `npm install`, `npm run typecheck`, `npm test` (50/50), `npm run build`, `npm start`, and `npm run dev` were executed successfully. No lint script is configured. Chrome checks passed in both languages for baseline authentication/onboarding/goals/income/expenses/learning/simulations/export/offline privacy and new month browsing, correction preview/confirmation, bill reservation/payment and linked-payment correction, budget exercise and locale-preserved learning progress. Viewports: 320, 390, 768 and 1440 pixels; no horizontal overflow or page errors in those runs.
+
+Scripts: `bilingual-qa.mjs`, `v2-browser-qa.mjs`, `dev-browser-qa.mjs`, and opt-in `live-ai-browser.mjs`. Supply `PLAYWRIGHT_MODULE` as an installed Playwright `index.mjs`; use `QA_BASE_URL` for a separate QA server. The development script also takes `QA_UNAVAILABLE_URL` for a separate Vite instance pointing at an intentionally stopped API, and verifies bilingual proxy errors. Do not run account-creating scripts on production.
+
+Production-build QA used API 3017 and a disposable `output/v2-browser-qa.sqlite`; live provider UI used 3018 and another QA database. Development stayed active on frontend 5193/API 3120; an isolated Vite frontend on 5194 deliberately used absent API 3130. The clean-start optimizer permission failure was reproduced and repaired with a workspace dependency reader. Existing unrelated processes were not terminated.
+
+Live local `qwen3:4b` inference and a real browser purchase simulation succeeded. Full technical evaluation: 20/20 scenario gates, 22 calls, with manual narrative limitations and subsequent safeguards documented in QWEN_EVALUATION.md. Hosted DashScope, actual email delivery, Docker build/public hosting, scheduled backups/alerts, OS install dialogs and formal security/accessibility certification remain unverified. Consistent backup restoration and legacy ledger migration were verified only in disposable test environments.

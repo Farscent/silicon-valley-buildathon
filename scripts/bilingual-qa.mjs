@@ -19,7 +19,7 @@ const education = {};
 for (const lang of ["id-ID", "en-US"])
   education[lang] = JSON.parse(
     await readFile(
-      `shared/locales/${lang === "id-ID" ? "id" : "en"}/education.json`,
+      `shared/locales/${lang === "id-ID" ? "id" : "en"}/education-v2.json`,
       "utf8",
     ),
   );
@@ -127,7 +127,9 @@ try {
         .getByLabel(T("ui.preferred_name"), { exact: true })
         .fill("Ayu QA");
       await page.getByLabel(T("ui.email"), { exact: true }).fill(email);
-      await page.getByLabel(T("ui.password")).fill("DemoOnlyPassword123");
+      await page
+        .getByLabel(T("ui.password"), { exact: true })
+        .fill("DemoOnlyPassword123");
       await page.screenshot({
         path: `output/playwright/fincheck-auth-${initial}.png`,
         fullPage: true,
@@ -166,7 +168,15 @@ try {
       await page
         .getByLabel(T("ui.target_date"), { exact: true })
         .fill("2027-12-31");
-      await click("ui.save_goal");
+      await Promise.all([
+        page.waitForResponse(
+          (r) =>
+            r.url().includes("/api/goals") &&
+            r.request().method() === "POST" &&
+            r.ok(),
+        ),
+        click("ui.save_goal"),
+      ]);
       await page
         .getByRole("heading", { name: "Laptop kerja", exact: true })
         .waitFor();
@@ -174,7 +184,15 @@ try {
       await page
         .getByLabel(T("ui.target_amount"), { exact: true })
         .fill("6500000");
-      await click("ui.save_goal");
+      await Promise.all([
+        page.waitForResponse(
+          (r) =>
+            r.url().includes("/api/goals") &&
+            r.request().method() === "POST" &&
+            r.ok(),
+        ),
+        click("ui.save_goal"),
+      ]);
       assert.equal((await state()).goals[0].target, 6500000);
       await navigate("ui.financial_plan");
       await page
@@ -231,17 +249,22 @@ try {
       assert.equal((await state()).balances.emergency, 3390000);
       await navigate("ui.learn");
       await page
-        .locator(".lesson-list button")
+        .locator(".lesson-nav button")
         .filter({ hasText: education[lang].buffer.title })
         .click();
-      await page
-        .getByRole("radio", {
-          name: education[lang].buffer.options[1],
-          exact: true,
-        })
-        .check();
-      await click("ui.check_answer");
-      await check("education.explanation");
+      for (const fieldset of await page
+        .locator(".lesson form fieldset")
+        .all()) {
+        const index = await fieldset.evaluate((el) =>
+          Array.from(el.parentElement.querySelectorAll("fieldset")).indexOf(el),
+        );
+        await fieldset
+          .getByRole("radio")
+          .nth((3 - index) % 3)
+          .check();
+      }
+      await click("edu.check");
+      await check("edu.complete");
       const learned = financial(await state());
       assert.ok(learned.completedLessons.includes("buffer"));
       await switchTo(initial === "id-ID" ? "en-US" : "id-ID", true);
@@ -252,7 +275,7 @@ try {
         })
         .waitFor();
       assert.deepEqual(financial(await state()), learned);
-      await check("education.explanation");
+      await check("edu.complete");
       await switchTo(initial, true);
       await navigate("ui.ai_assistant");
       await page
@@ -322,9 +345,7 @@ try {
         animations: "disabled",
       });
       await navigate("ui.financial_plan");
-      await page
-        .getByLabel(T("ui.income_amount"), { exact: true })
-        .fill("100000");
+      await page.getByLabel(T("ui.income_amount"), { exact: true }).fill("1");
       await page
         .getByLabel(T("ui.income_source"), { exact: true })
         .fill("Low income QA");
@@ -381,7 +402,9 @@ try {
       await check("ui.start_where_you_are");
       await click("ui.sign_in");
       await page.getByLabel(T("ui.email"), { exact: true }).fill(email);
-      await page.getByLabel(T("ui.password")).fill("DemoOnlyPassword123");
+      await page
+        .getByLabel(T("ui.password"), { exact: true })
+        .fill("DemoOnlyPassword123");
       await click("ui.sign_in");
       await check("ui.your_financial_overview");
       assert.deepEqual(errors, []);

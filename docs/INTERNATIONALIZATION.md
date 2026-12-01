@@ -31,3 +31,8 @@ Document language, title, description, and manifest link follow the selected loc
 ## Qwen boundary
 
 The browser sends `X-FinCheck-Locale` on API requests and the chosen locale in AI requests. The server sets a default response-language instruction while explicitly allowing user-requested language overrides. Natural-language interpretation accepts either language and returns stable numeric/category fields. Qwen can ask only for an allowlisted, validated read-only simulation. Both directions of provider context omit personal identifiers and goal names. The deterministic engine remains authoritative. Live provider behavior requires a valid DashScope key and is not inferred from fixture tests.
+
+## V2 maintenance
+New UI copy uses `v2.*`, `edu.*` and `account.*` keys in both UI catalogs. Education resources live in `shared/locales/{id,en}/education-v2.json`; legacy education JSON remains for compatibility. Catalog metadata and numeric exercises live in `shared/education.ts`; IDs, answer mappings and numbers are locale-independent. Every lesson has three questions, rotated deterministically with identical answer indices in both languages. Dates use explicit Jakarta formatting; currency remains IDR. API error codes include ledger reconciliation, reservations, bill status and account recovery failures.
+
+Use UTF-8 for files **and shell stdin pipelines** (`$OutputEncoding=[System.Text.UTF8Encoding]::new()` in Windows PowerShell) or use apply_patch. Otherwise mathematical operators and apostrophes can be corrupted before Python receives the input. Test both catalogs and inspect rendered worked examples. Never translate user descriptions or database identifiers.

@@ -1,0 +1,356 @@
+{
+  "cashflow": {
+    "title": "Pahami arus kasmu",
+    "objectives": [
+      "Bedakan pendapatan, pengeluaran, dan transfer; susun anggaran dari uang yang benar-benar diterima."
+    ],
+    "difficulty": "Dasar",
+    "body": "Arus kas eksternal adalah pendapatan yang diterima dikurangi pengeluaran yang dibayar. Memindahkan uang dari dana fleksibel ke tabungan tidak menghasilkan pendapatan baru. Saldo awal juga bukan penghasilan bulan ini. Catat tanggal kejadian agar laporan bulanan sesuai.\nMulai anggaran dengan kebutuhan pokok dan kewajiban minimum, lalu cadangan dan target jika memungkinkan. Bandingkan anggaran dengan realisasi, bukan untuk menyalahkan diri sendiri, tetapi untuk mengetahui biaya yang berubah. Pendapatan lebih kecil dari kebutuhan bisa memerlukan penyesuaian kewajiban, bantuan, atau tambahan pendapatan; pencatatan saja tidak menyelesaikannya.",
+    "example": "Uang saku Rp1.500.000; kos Rp600.000, makan Rp600.000, transportasi Rp200.000: sisa arus kas Rp100.000. Transfer Rp50.000 ke tabungan tidak mengubah sisa arus kas itu.",
+    "exercise": "Tulis semua pendapatan yang sudah diterima dan tiga pengeluaran minggu ini. Jumlahkan selisihnya; pisahkan transfer internal.",
+    "questions": [
+      {
+        "question": "Yang dihitung sebagai pendapatan aktual?",
+        "options": [
+          "Pembayaran lepas yang sudah diterima",
+          "Janji pembayaran bulan depan",
+          "Transfer antar-amplop"
+        ],
+        "explanation": "Hanya dana yang diterima menambah arus kas masuk."
+      },
+      {
+        "question": "Arus kas contoh di atas?",
+        "options": ["Rp100.000", "Rp150.000", "Rp1.500.000"],
+        "explanation": "1.500.000 - 600.000 - 600.000 - 200.000 = 100.000."
+      },
+      {
+        "question": "Saldo awal Rp500.000 adalah?",
+        "options": [
+          "Dana dari sebelum periode",
+          "Gaji baru",
+          "Keuntungan pasti"
+        ],
+        "explanation": "Pisahkan saldo awal dari pendapatan periode ini."
+      }
+    ]
+  },
+  "needs": {
+    "title": "Kebutuhan, keinginan, dan pilihan",
+    "objectives": [
+      "Tentukan prioritas berdasarkan keadaanmu, bukan penilaian orang lain."
+    ],
+    "difficulty": "Dasar",
+    "body": "Kebutuhan menopang kesehatan, tempat tinggal, pekerjaan, pendidikan, dan kewajiban minimum. Keinginan meningkatkan kenyamanan tetapi bisa ditunda. Satu barang bisa memiliki fungsi berbeda: internet dasar untuk kuliah bisa pokok, sedangkan peningkatan paket hiburan dapat fleksibel.\nPeriksa akibat jika pengeluaran ditunda, alternatif lebih murah yang layak, dan tenggatnya. Jangan mengorbankan makan atau obat untuk memenuhi target tabungan. Jika biaya pokok sudah sangat hemat, fokus pada dukungan atau penyesuaian kewajiban; jangan menganggap semua kekurangan berasal dari belanja berlebihan.",
+    "example": "Sisa dana Rp150.000; obat Rp100.000 dan langganan hiburan Rp75.000. Obat didahulukan, tersisa Rp50.000; langganan perlu ditunda atau diganti.",
+    "exercise": "Pilih tiga pengeluaranmu. Jelaskan dampak bila ditunda dan satu alternatif yang tetap memenuhi kebutuhan.",
+    "questions": [
+      {
+        "question": "Mana didahulukan pada contoh?",
+        "options": [
+          "Obat yang diperlukan",
+          "Hiburan berlangganan",
+          "Keduanya dengan utang mahal"
+        ],
+        "explanation": "Kesehatan didahulukan; dana tidak cukup untuk keduanya."
+      },
+      {
+        "question": "Internet untuk pekerjaan selalu keinginan?",
+        "options": [
+          "Tidak, lihat kebutuhan dan alternatifnya",
+          "Ya, semua internet keinginan",
+          "Tidak perlu dinilai"
+        ],
+        "explanation": "Kategori mengikuti fungsi nyata dalam keadaan pengguna."
+      },
+      {
+        "question": "Jika kebutuhan pokok belum tertutup?",
+        "options": [
+          "Tinjau kewajiban dan dukungan yang tersedia",
+          "Paksa menabung lebih besar",
+          "Sembunyikan pengeluaran pokok"
+        ],
+        "explanation": "Anggaran harus mengakui batas pendapatan."
+      }
+    ]
+  },
+  "buffer": {
+    "title": "Dana darurat: mulai dari yang terjangkau",
+    "objectives": [
+      "Hitung target dan bedakan keadaan darurat dari tagihan rutin."
+    ],
+    "difficulty": "Dasar",
+    "body": "Dana darurat disiapkan untuk kebutuhan mendesak yang tidak direncanakan, seperti biaya pengobatan atau kehilangan pendapatan. Tagihan kos yang diketahui bukan keadaan darurat; buat cadangan tagihan terpisah. Pilih tempat yang dapat diakses dan pahami risiko serta ketentuannya.\nSatu bulan kebutuhan dapat menjadi langkah awal; jumlah bulan perlu disesuaikan dengan kestabilan pendapatan, tanggungan, dan perlindungan lain. Ini asumsi perencanaan, bukan kewajiban universal. Bila pokok belum tertutup, jangan memaksakan kontribusi. Setelah dipakai, susun pengisian kembali bertahap tanpa mengabaikan kewajiban.",
+    "example": "Kebutuhan pokok Rp2.000.000 per bulan * 3 bulan = target Rp6.000.000. Saldo Rp500.000 berarti celah Rp5.500.000. Menambah Rp100.000 saat mampu tetap sebuah langkah.",
+    "exercise": "Hitung target awal dengan kalkulator. Tulis satu keadaan darurat dan satu tagihan rutin yang harus dipisahkan.",
+    "questions": [
+      {
+        "question": "Target tiga bulan pada contoh?",
+        "options": ["Rp6.000.000", "Rp2.000.000", "Rp500.000"],
+        "explanation": "Target = kebutuhan bulanan * bulan perlindungan."
+      },
+      {
+        "question": "Yang termasuk tagihan rutin?",
+        "options": [
+          "Kos yang jadwalnya diketahui",
+          "Kehilangan pekerjaan mendadak",
+          "Perawatan medis tak terduga"
+        ],
+        "explanation": "Kebutuhan terjadwal dicadangkan melalui kewajiban."
+      },
+      {
+        "question": "Pokok belum tertutup, langkah pertama?",
+        "options": [
+          "Utamakan kebutuhan pokok",
+          "Kunci uang di investasi berisiko",
+          "Abaikan makan untuk target"
+        ],
+        "explanation": "Dana darurat dibangun setelah kebutuhan mendasar diperhatikan."
+      }
+    ]
+  },
+  "irregular": {
+    "title": "Rencana untuk pendapatan tidak tetap",
+    "objectives": [
+      "Rencanakan setiap penerimaan dan jelaskan asumsi jangka waktunya."
+    ],
+    "difficulty": "Dasar",
+    "body": "Bulan terbaik tidak selalu menjadi bulan normal. Catat dana setelah diterima, tentukan berapa lama harus bertahan, lalu periksa tagihan sebelum penerimaan berikutnya. Jika tanggal berikutnya belum pasti, gunakan jangka waktu yang masuk akal dan tinjau saat keadaan berubah.\nPerkiraan pendapatan membantu persiapan tetapi tidak boleh dibelanjakan seolah sudah ada. Pada penerimaan kedua, perhitungkan cadangan dan kebutuhan yang sudah didanai agar tidak mengalokasikan dua kali. Saat ada kekurangan, tunda tambahan keinginan dan target; penggunaan cadangan darurat harus menjadi keputusan yang disadari.",
+    "example": "Pekerja lepas menerima Rp1.500.000. Kebutuhan 15 hari Rp1.000.000 dan cadangan pokok tersedia Rp300.000: kebutuhan baru Rp700.000, menyisakan Rp800.000 sebelum cadangan lain dan target.",
+    "exercise": "Pilih jangka waktu untuk pembayaran berikutnya. Daftar tagihan sebelum tanggal itu dan tandai mana yang sudah didanai.",
+    "questions": [
+      {
+        "question": "Kebutuhan baru pada contoh?",
+        "options": ["Rp700.000", "Rp1.000.000", "Rp1.800.000"],
+        "explanation": "1.000.000 - 300.000 = 700.000."
+      },
+      {
+        "question": "Pembayaran yang baru dijanjikan?",
+        "options": [
+          "Belum masuk saldo tersedia",
+          "Boleh langsung dialokasikan",
+          "Pasti diterima tepat waktu"
+        ],
+        "explanation": "Hanya penerimaan nyata yang dialokasikan."
+      },
+      {
+        "question": "Penerimaan kedua harus mempertimbangkan?",
+        "options": [
+          "Cadangan yang sudah tersedia",
+          "Seluruh kebutuhan yang sama dari nol",
+          "Penghasilan teman"
+        ],
+        "explanation": "Cadangan mengurangi kebutuhan pendanaan baru."
+      }
+    ]
+  },
+  "bills": {
+    "title": "Tagihan: dicadangkan belum berarti dibayar",
+    "objectives": [
+      "Pisahkan pendanaan, pembayaran, jatuh tempo, dan pengulangan."
+    ],
+    "difficulty": "Dasar",
+    "body": "Daftarkan nominal, tanggal jatuh tempo, dan prioritas tiap kewajiban. Kos, utilitas, cicilan minimum, dan dukungan keluarga dapat termasuk pokok. Langganan opsional tetap perlu ditinjau. Pembayaran sebagian mengurangi sisa kewajiban; pencadangan hanya membatasi penggunaan dana.\nHubungkan pengeluaran dengan tagihan agar pembayaran tidak dihitung dua kali. Tagihan bulanan tanggal 31 jatuh pada hari terakhir bulan yang lebih pendek, lalu kembali ke tanggal 31 pada bulan berikutnya. Bila jadwal atau nominal berubah, akhiri jadwal lama dan buat pengganti setelah meninjau cadangannya.",
+    "example": "Tagihan kos Rp800.000. Cadangan Rp500.000 bukan pembayaran. Setelah Rp200.000 dibayar dari cadangan: sisa tagihan Rp600.000, cadangan Rp300.000, kekurangan pendanaan Rp300.000.",
+    "exercise": "Tambahkan satu kewajiban yang kamu ketahui. Periksa status pendanaan dan pembayaran secara terpisah sebelum menyimpan.",
+    "questions": [
+      {
+        "question": "Sisa tagihan setelah pembayaran contoh?",
+        "options": ["Rp600.000", "Rp300.000", "Rp800.000"],
+        "explanation": "800.000 - 200.000 = 600.000; cadangan tidak mengurangi utang."
+      },
+      {
+        "question": "Dicadangkan penuh berarti?",
+        "options": [
+          "Dana tersedia, pembayaran belum tentu terjadi",
+          "Pasti lunas",
+          "Pendapatan bertambah"
+        ],
+        "explanation": "Pendanaan dan pembayaran adalah status berbeda."
+      },
+      {
+        "question": "Tagihan tanggal 31 pada Februari 2028?",
+        "options": ["29 Februari", "31 Februari", "Lewati bulan itu"],
+        "explanation": "Jadwal diklem ke hari terakhir bulan kabisat."
+      }
+    ]
+  },
+  "goals": {
+    "title": "Target realistis dan kebiasaan menabung",
+    "objectives": [
+      "Ubah tujuan menjadi nominal, tenggat, dan kontribusi yang dapat ditinjau."
+    ],
+    "difficulty": "Dasar",
+    "body": "Tentukan alasan target, biaya, dana terkumpul, dan tenggat. Hitung sisa kebutuhan dibagi periode yang tersedia, kemudian bandingkan dengan surplus setelah pokok dan ketahanan dasar. Kebutuhan tabungan bukan janji bahwa kontribusi tersebut terjangkau.\nGunakan kontribusi kecil saat ada ruang dan tinjau setelah pendapatan datang. Jika kebutuhan kontribusi terlalu tinggi, ubah tenggat, biaya target, atau strategi pendapatan; jangan mengorbankan pokok. Periksa kemajuan dari jumlah yang benar-benar disisihkan, bukan perkiraan imbal hasil.",
+    "example": "Laptop Rp6.000.000, terkumpul Rp1.200.000, sisa 12 bulan. (6.000.000 - 1.200.000) / 12 = Rp400.000 per bulan. Jika surplus hanya Rp200.000, tenggat perlu ditinjau.",
+    "exercise": "Masukkan sisa biaya dan jumlah bulan ke kalkulator. Bandingkan hasil dengan dana yang aman setelah kewajiban.",
+    "questions": [
+      {
+        "question": "Kontribusi bulanan pada contoh?",
+        "options": ["Rp400.000", "Rp500.000", "Rp100.000"],
+        "explanation": "Sisa 4.800.000 dibagi 12 = 400.000."
+      },
+      {
+        "question": "Jika kontribusi tidak terjangkau?",
+        "options": [
+          "Tinjau tenggat atau biaya target",
+          "Kurangi obat yang diperlukan",
+          "Anggap imbal hasil pasti"
+        ],
+        "explanation": "Sesuaikan rencana dengan keadaan nyata."
+      },
+      {
+        "question": "Kemajuan target sebaiknya berdasarkan?",
+        "options": [
+          "Dana yang benar-benar disisihkan",
+          "Janji bonus",
+          "Imbal hasil yang dibayangkan"
+        ],
+        "explanation": "Dana nyata menjaga target tetap jujur."
+      }
+    ]
+  },
+  "inflation": {
+    "title": "Inflasi dan daya beli",
+    "objectives": [
+      "Pahami perubahan harga dan tinjau ulang estimasi kebutuhan."
+    ],
+    "difficulty": "Dasar",
+    "body": "Inflasi menggambarkan kenaikan harga secara umum yang berlanjut; satu barang yang naik harga belum tentu menggambarkan semua harga. Saat harga meningkat, jumlah uang yang sama membeli lebih sedikit. Pengalaman biaya tiap rumah tangga dapat berbeda.\nTinjau biaya pokok dan target memakai harga terbaru. Kalkulator di bawah memakai asumsi kenaikan satu tahun, bukan data inflasi terkini atau ramalan. Angka kebutuhan yang bertambah tidak berarti kamu gagal mengatur uang. Hindari mengejar imbal hasil tinggi tanpa memahami risiko hanya untuk mengalahkan inflasi.",
+    "example": "Keranjang kebutuhan Rp1.000.000 dengan asumsi kenaikan 5% menjadi Rp1.050.000 dalam satu tahun: tambahan Rp50.000. Angka 5% hanya ilustrasi.",
+    "exercise": "Pilih biaya kebutuhanmu dan asumsi perubahan harga. Hitung estimasi baru, lalu periksa harga nyata sebelum mengubah anggaran.",
+    "questions": [
+      {
+        "question": "Biaya baru pada contoh?",
+        "options": ["Rp1.050.000", "Rp950.000", "Rp1.500.000"],
+        "explanation": "1.000.000 * 1,05 = 1.050.000."
+      },
+      {
+        "question": "Angka 5% dalam latihan adalah?",
+        "options": [
+          "Asumsi ilustrasi",
+          "Ramalan resmi BI",
+          "Jaminan pengembalian"
+        ],
+        "explanation": "Latihan tidak mengklaim tingkat inflasi aktual."
+      },
+      {
+        "question": "Satu harga naik berarti?",
+        "options": [
+          "Belum tentu inflasi harga secara umum",
+          "Semua harga pasti naik sama",
+          "Pendapatan pasti naik"
+        ],
+        "explanation": "Inflasi mengacu pada perubahan harga umum dan berkelanjutan."
+      }
+    ]
+  },
+  "growth": {
+    "title": "Pertumbuhan majemuk dan risiko investasi",
+    "objectives": [
+      "Pahami bunga berbunga tanpa menganggap hasil investasi pasti."
+    ],
+    "difficulty": "Dasar",
+    "body": "Pertumbuhan majemuk terjadi ketika pertumbuhan periode berikutnya juga diterapkan pada hasil periode sebelumnya. Perhitungan sederhana mengasumsikan tingkat tetap, hasil diinvestasikan kembali, dan tidak ada biaya atau pajak. Produk nyata dapat memiliki biaya, kerugian, pembatasan penarikan, dan hasil berubah.\nSesuaikan risiko dan akses dana dengan waktunya. Dana untuk tagihan dekat atau darurat memerlukan akses yang memadai. Periksa legalitas penyedia dan baca risiko produk; izin tidak menjamin keuntungan. FinCheck tidak merekomendasikan produk atau menjanjikan hasil.",
+    "example": "Ilustrasi Rp1.000.000 tumbuh 5% per tahun selama dua tahun: tahun pertama Rp1.050.000, tahun kedua Rp1.102.500. Tambahan tahun kedua Rp52.500. Ini bukan proyeksi produk.",
+    "exercise": "Ubah modal dan tahun pada latihan tingkat tetap 5%. Tulis dua alasan hasil nyata mungkin berbeda.",
+    "questions": [
+      {
+        "question": "Nilai akhir contoh dua tahun?",
+        "options": ["Rp1.102.500", "Rp1.100.000", "Rp2.000.000"],
+        "explanation": "1.000.000 * 1,05 * 1,05 = 1.102.500."
+      },
+      {
+        "question": "Apa yang diabaikan ilustrasi?",
+        "options": [
+          "Biaya, pajak, dan hasil yang berubah",
+          "Efek bunga berbunga",
+          "Modal awal"
+        ],
+        "explanation": "Asumsi sederhana bukan gambaran lengkap produk."
+      },
+      {
+        "question": "Penyedia berizin berarti keuntungan pasti?",
+        "options": [
+          "Tidak, risiko tetap perlu dipahami",
+          "Ya, selalu",
+          "Tidak perlu baca ketentuan"
+        ],
+        "explanation": "Legalitas dan risiko investasi adalah pemeriksaan berbeda."
+      }
+    ]
+  },
+  "debt": {
+    "title": "Utang, bunga, dan kewajiban minimum",
+    "objectives": [
+      "Bedakan pokok utang, bunga, biaya, dan pembayaran minimum."
+    ],
+    "difficulty": "Dasar",
+    "body": "Pinjaman memiliki pokok, aturan bunga, biaya, jadwal, dan kemungkinan denda. Baca total kewajiban, bukan hanya cicilan yang terlihat kecil. Bunga flat dan efektif tidak bisa dibandingkan hanya dari persentase iklan tanpa memahami dasar perhitungannya. Pembayaran minimum belum tentu cepat mengurangi pokok.\nMasukkan kewajiban minimum dan dukungan keluarga ke kebutuhan pokok. Jika tidak mampu membayar, hubungi pemberi pinjaman resmi untuk membahas pilihan; jangan mengandalkan pinjaman mahal baru. Pembayaran ekstra perlu mempertimbangkan pokok dan cadangan dasar serta syarat pelunasan.",
+    "example": "Ilustrasi bunga sederhana satu bulan: pokok Rp1.000.000 * 2% = Rp20.000. Pembayaran Rp120.000 tanpa biaya lain mengurangi pokok Rp100.000. Ini bukan simulasi kontrak tertentu.",
+    "exercise": "Baca satu perjanjian atau contoh pinjaman. Catat dasar bunga, semua biaya, tenggat, dan total yang harus dibayar. Jangan masukkan nomor akun.",
+    "questions": [
+      {
+        "question": "Bunga satu bulan pada contoh?",
+        "options": ["Rp20.000", "Rp120.000", "Rp200.000"],
+        "explanation": "1.000.000 * 2% = 20.000."
+      },
+      {
+        "question": "Kewajiban minimum dicatat sebagai?",
+        "options": [
+          "Kebutuhan pokok",
+          "Pendapatan baru",
+          "Keuntungan investasi"
+        ],
+        "explanation": "Mengabaikannya membuat kebutuhan pokok terlihat terlalu kecil."
+      },
+      {
+        "question": "Jika tidak mampu membayar?",
+        "options": [
+          "Hubungi pemberi pinjaman resmi untuk opsi",
+          "Ambil utang mahal tanpa tinjauan",
+          "Abaikan seluruh surat"
+        ],
+        "explanation": "Pembahasan dini membantu memahami pilihan, tanpa menjamin keringanan."
+      }
+    ]
+  },
+  "safety": {
+    "title": "Kenali penipuan dan periksa risiko",
+    "objectives": [
+      "Gunakan pemeriksaan Legal dan Logis serta lindungi kredensial."
+    ],
+    "difficulty": "Dasar",
+    "body": "OJK mengingatkan pemeriksaan Legal dan Logis: pastikan izin sesuai melalui kanal resmi dan periksa kewajaran tawaran hasil. Janji hasil tinggi tanpa risiko, tekanan untuk segera transfer, dan pekerjaan yang meminta deposit bertambah adalah tanda bahaya. Izin juga bukan jaminan keuntungan.\nJangan bagikan PIN, kata sandi, atau kode sekali pakai. Hubungi lembaga melalui alamat resmi yang dicari sendiri, bukan tautan dari pengirim mencurigakan. Jika sudah terlanjur, simpan bukti dan segera hubungi penyedia terkait melalui kanal resmi. FinCheck tidak memindahkan uang dan tidak membutuhkan akses rekening bank.",
+    "example": "Pekerjaan menawarkan komisi Rp100.000 tetapi meminta deposit Rp500.000 lalu Rp1.000.000. Total diminta Rp1.500.000; janji komisi tidak membuat deposit aman.",
+    "exercise": "Tulis langkah memeriksa izin dan kanal resmi suatu penyedia tanpa membuka tautan pesan mencurigakan.",
+    "questions": [
+      {
+        "question": "Permintaan deposit yang terus naik adalah?",
+        "options": [
+          "Tanda bahaya yang perlu diperiksa",
+          "Bukti keuntungan pasti",
+          "Syarat semua pekerjaan sah"
+        ],
+        "explanation": "OJK menjelaskan modus tugas dan deposit berulang."
+      },
+      {
+        "question": "Siapa yang boleh menerima kode sekali pakai?",
+        "options": [
+          "Jangan bagikan kepada siapa pun",
+          "Penelepon yang mengaku petugas",
+          "Teman di grup investasi"
+        ],
+        "explanation": "Kode memberi akses sensitif; gunakan hanya pada proses resmi yang kamu mulai."
+      },
+      {
+        "question": "Legal dan Logis berarti?",
+        "options": [
+          "Periksa izin dan kewajaran hasil",
+          "Percaya popularitas saja",
+          "Abaikan risiko jika ada izin"
+        ],
+        "explanation": "Kedua pemeriksaan diperlukan dan bukan jaminan hasil."
+      }
+    ]
+  }
+}

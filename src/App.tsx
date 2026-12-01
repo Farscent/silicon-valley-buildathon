@@ -45,6 +45,11 @@ import { t, getLocale, useLocale, setLocale, hasTranslation } from "./i18n";
 import { formatDate, formatMoney, type Locale } from "../shared/locale";
 import { Logo as Brand } from "./components/Logo";
 import { LanguageSwitcher } from "./components/LanguageSwitcher";
+import { TransactionsV2 } from "./components/TransactionsV2";
+import { AccountRecovery } from "./components/AccountRecovery";
+import { EducationV2 } from "./components/EducationV2";
+import { BillsV2 } from "./components/BillsV2";
+import { today } from "../shared/dates";
 import { NaturalEntry } from "./components/NaturalEntry";
 type EventRecord = {
   id: string;
@@ -60,6 +65,8 @@ type State = Snapshot & {
   aiAvailable: boolean;
   locale: Locale;
   accountId: string;
+  safeToSpend: number;
+  essentialFundingShortfall: number;
 };
 type Page =
   | "overview"
@@ -359,11 +366,15 @@ function Example({ close, state }: { close: () => void; state?: State }) {
 function Auth({
   onSuccess,
   offline,
+  initialLogin = false,
+  serverBlocked = false,
 }: {
   onSuccess: () => Promise<void>;
   offline: boolean;
+  initialLogin?: boolean;
+  serverBlocked?: boolean;
 }) {
-  const [register, setRegister] = useState(true),
+  const [register, setRegister] = useState(!initialLogin),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [example, setExample] = useState(false);
@@ -373,11 +384,15 @@ function Auth({
     setError("");
     const data = new FormData(e.currentTarget);
     try {
-      await api(`/auth/${register ? "register" : "login"}`, {
+      const response = await api(`/auth/${register ? "register" : "login"}`, {
         email: data.get("email"),
         password: data.get("password"),
         ...(register ? { name: data.get("name"), locale: getLocale() } : {}),
       });
+      if (response.requiresVerification) {
+        setError("EMAIL_NOT_VERIFIED");
+        return;
+      }
       await onSuccess();
     } catch (e) {
       setError(errorText(e));
@@ -475,7 +490,10 @@ function Auth({
               />
             </Field>
             {error && <Notice>{error}</Notice>}
-            <button className="button primary full" disabled={busy || offline}>
+            <button
+              className="button primary full"
+              disabled={busy || offline || serverBlocked}
+            >
               {busy
                 ? t("ui.processing")
                 : register
@@ -497,6 +515,7 @@ function Auth({
               {register ? t("ui.sign_in") : t("ui.create_account")}
             </button>
           </p>
+          <AccountRecovery />
           <div className="privacy-note">
             <ShieldCheck size={18} />
             <span>{t("ui.your_records_are_isolated_from_other_users")}</span>
@@ -646,6 +665,8 @@ function Income({
       amount: number;
       days: number;
       source: string;
+      transactionDate: string;
+      category: string;
     } | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -658,6 +679,8 @@ function Income({
       amount: Number(f.get("amount")),
       days: Number(f.get("days")),
       source: String(f.get("source")),
+      transactionDate: String(f.get("transactionDate")),
+      category: String(f.get("category")),
     };
     setError("");
     setSuccess("");
@@ -708,6 +731,31 @@ function Income({
             setSuccess("");
           }}
         >
+          <Field label={t("v2.date")}>
+            <input
+              name="transactionDate"
+              type="date"
+              max={today()}
+              defaultValue={today()}
+              required
+            />
+          </Field>
+          <Field label={t("v2.category")}>
+            <select name="category" defaultValue="income">
+              {[
+                "income",
+                "salary",
+                "freelance",
+                "business",
+                "gift",
+                "other",
+              ].map((k) => (
+                <option key={k} value={k}>
+                  {t(`v2.${k}`)}
+                </option>
+              ))}
+            </select>
+          </Field>
           <Money name="amount" label={t("ui.income_amount")} />
           <Field label={t("ui.income_source")}>
             <input
@@ -802,8 +850,8 @@ function Overview({ state, go }: { state: State; go: (p: Page) => void }) {
               <strong>{rupiah(state.balances.essentials)}</strong>
             </div>
             <div>
-              <span>{t("ui.flexible_spending")}</span>
-              <strong>{rupiah(state.balances.flexible)}</strong>
+              <span>{t("v2.safeToSpend")}</span>
+              <strong>{rupiah(state.safeToSpend)}</strong>
             </div>
           </div>
           <button className="button peach" onClick={() => go("income")}>
@@ -883,6 +931,7 @@ function Overview({ state, go }: { state: State; go: (p: Page) => void }) {
                 {latest.payload.source} ·{" "}
                 {t("planning.horizon", { count: latest.payload.plan.days })}
               </p>
+              <p className="fine">{t("v2.historicalPlan")}</p>
               <AllocationView plan={latest.payload.plan} />
               <p className="fine">
                 {t("ui.allocation_at_the_time_income_was_recorded")}
@@ -1180,6 +1229,8 @@ function Spending({
         ...(envelope.startsWith("goal:") ? { goalId: envelope.slice(5) } : {}),
         amount: Number(f.get("amount")),
         note: f.get("note"),
+        transactionDate: f.get("transactionDate"),
+        category: f.get("category"),
         commandId: command.id([...f.entries()]),
       });
       await refresh();
@@ -1221,6 +1272,34 @@ function Spending({
               ))}
             </select>
           </Field>
+          <Field label={t("v2.date")}>
+            <input
+              name="transactionDate"
+              type="date"
+              max={today()}
+              defaultValue={today()}
+              required
+            />
+          </Field>
+          <Field label={t("v2.category")}>
+            <select name="category">
+              {[
+                "food",
+                "rent",
+                "transport",
+                "utilities",
+                "education",
+                "debt",
+                "family",
+                "subscription",
+                "other",
+              ].map((k) => (
+                <option key={k} value={k}>
+                  {t(`v2.${k}`)}
+                </option>
+              ))}
+            </select>
+          </Field>
           <Money name="amount" label={t("ui.expense_amount")} />
           <Field label={t("ui.purpose")}>
             <input
@@ -1237,184 +1316,73 @@ function Spending({
           </button>
         </form>
       </section>
-      <section className="panel">
-        <h2>{t("ui.transaction_history")}</h2>
-        <div className="history">
-          {state.events
-            .filter((e) => ["income", "movement"].includes(e.kind))
-            .slice(0, 30)
-            .map((e) => (
-              <div className="history-row" key={e.id}>
-                <span
-                  className={`history-icon ${e.kind === "income" ? "incoming" : ""}`}
-                >
-                  {e.kind === "income" ? (
-                    <Plus size={18} />
-                  ) : (
-                    <Minus size={18} />
-                  )}
-                </span>
-                <div>
-                  <strong>
-                    {e.kind === "income" ? e.payload.source : e.payload.note}
-                  </strong>
-                  <small>
-                    {date(e.created_at)} ·{" "}
-                    {e.kind === "income" ? t("ui.income") : t("ui.expense")}
-                  </small>
-                </div>
-                <strong>
-                  {e.kind === "income" ? "+" : "−"}
-                  {rupiah(e.payload.amount)}
-                </strong>
-              </div>
-            ))}
-          {!state.events.some((e) =>
-            ["income", "movement"].includes(e.kind),
-          ) && (
-            <div className="empty">
-              <Wallet />
-              <p>{t("ui.no_transactions_yet_start_by_recording_income")}</p>
-            </div>
-          )}
-        </div>
-        <p className="fine">
-          {t("ui.showing_up_to_30_recent_transactions_export")}
-        </p>
-      </section>
     </div>
   );
 }
-function Learn({
+function VerifiedResult({
+  value,
+  onLesson,
+}: {
+  value: any;
+  onLesson?: (id: string) => void;
+}) {
+  if (Array.isArray(value))
+    return (
+      <>
+        {value.map((item, index) => (
+          <VerifiedResult key={index} value={item} onLesson={onLesson} />
+        ))}
+      </>
+    );
+  if (!value || typeof value !== "object") return null;
+  return (
+    <>
+      <dl>
+        {Object.entries(value)
+          .filter(([, v]) => typeof v === "number" || typeof v === "boolean")
+          .map(([k, v]) => (
+            <div key={k}>
+              <dt>
+                {hasTranslation(`v2.${k}`)
+                  ? t(`v2.${k}`)
+                  : t("v2.verifiedMetric")}
+              </dt>
+              <dd>
+                {typeof v === "number"
+                  ? rupiah(v)
+                  : v
+                    ? t("v2.yes")
+                    : t("v2.no")}
+              </dd>
+            </div>
+          ))}
+      </dl>
+      {value.balances && <VerifiedResult value={value.balances} />}
+      {value.lessons && (
+        <div>
+          {value.lessons.map((lesson: any) => (
+            <button
+              className="text-button below"
+              key={lesson.id}
+              onClick={() => onLesson?.(lesson.id)}
+            >
+              {lesson.title}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+function Copilot({
   state,
-  refresh,
   offline,
+  onLesson,
 }: {
   state: State;
-  refresh: () => Promise<void>;
   offline: boolean;
+  onLesson: (id: string) => void;
 }) {
-  const lessons = getLessons(getLocale());
-  const [selected, setSelected] = useState<string>(
-      state.balances.emergency < state.profile.monthlyEssentials
-        ? "buffer"
-        : state.profile.incomeType === "irregular"
-          ? "irregular"
-          : "debt",
-    ),
-    [answer, setAnswer] = useState<number | null>(null),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
-  const lesson = lessons.find((l) => l.id === selected)!;
-  const done = state.completedLessons.includes(lesson.id);
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      await api("/lessons", {
-        lessonId: lesson.id,
-        answer,
-        commandId: crypto.randomUUID(),
-      });
-      await refresh();
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <div className="learn-grid">
-      <aside className="lesson-list">
-        <p>
-          {t("education.completed", {
-            count: state.completedLessons.length,
-            total: lessons.length,
-          })}
-        </p>
-        {lessons.map((l) => (
-          <button
-            key={l.id}
-            className={selected === l.id ? "selected" : ""}
-            onClick={() => {
-              setSelected(l.id);
-              setAnswer(null);
-              setError("");
-            }}
-          >
-            <span>
-              {l.title}
-              <small>{l.duration}</small>
-            </span>
-            {state.completedLessons.includes(l.id) ? (
-              <Check size={20} />
-            ) : (
-              <ChevronRight size={18} />
-            )}
-          </button>
-        ))}
-      </aside>
-      <article className="panel lesson">
-        <BookOpen size={32} />
-        <h2>{lesson.title}</h2>
-        <p className="lesson-objective">
-          <strong>{t("education.objective")}: </strong>
-          {lesson.objective}
-        </p>
-        <p className="lesson-body">{lesson.body}</p>
-        <p className="helper">
-          <span>
-            <strong>
-              {t("education.term")}: {lesson.term}
-            </strong>
-            <br />
-            {lesson.definition}
-          </span>
-        </p>
-        <hr />
-        <h3>{t("ui.check_your_understanding")}</h3>
-        <form onSubmit={submit}>
-          <fieldset disabled={done || busy}>
-            <legend>{lesson.question}</legend>
-            {lesson.options.map((option, i) => (
-              <label className="radio-option" key={option}>
-                <input
-                  type="radio"
-                  name="answer"
-                  checked={answer === i}
-                  onChange={() => setAnswer(i)}
-                  required
-                />
-                {option}
-              </label>
-            ))}
-          </fieldset>
-          {error && <Notice>{error}</Notice>}
-          {done ? (
-            <Notice good>
-              <span>
-                <Check size={18} />
-                {t("ui.lesson_complete_a_small_step_that_matters")}
-                <br />
-                <strong>{t("education.explanation")} </strong>
-                {lesson.explanation}
-              </span>
-            </Notice>
-          ) : (
-            <button
-              className="button primary"
-              disabled={answer === null || busy || offline}
-            >
-              {busy ? t("ui.checking") : t("ui.check_answer")}
-            </button>
-          )}
-        </form>
-      </article>
-    </div>
-  );
-}
-function Copilot({ state, offline }: { state: State; offline: boolean }) {
   const [consent, setConsent] = useState(false),
     [question, setQuestion] = useState(""),
     [busy, setBusy] = useState(false),
@@ -1425,9 +1393,11 @@ function Copilot({ state, offline }: { state: State; offline: boolean }) {
         answer: string;
         mode: string;
         notice: string;
+        explanationOmitted?: boolean;
         noticeKey?: "localNotice" | "unavailableNotice" | "aiNotice";
         plan?: Allocation;
         simulation?: Allocation;
+        verified?: { tool: string; result: any };
       }[]
     >([]);
   async function ask(e: FormEvent) {
@@ -1494,9 +1464,11 @@ function Copilot({ state, offline }: { state: State; offline: boolean }) {
               <div className="assistant-message">
                 <strong>
                   <Sparkles size={16} />
-                  {m.mode === "qwen"
-                    ? t("ui.qwen_ai_assistant")
-                    : t("ui.rulesbased_explanation")}
+                  {m.explanationOmitted
+                    ? t("v2.verifiedResult")
+                    : m.mode === "qwen"
+                      ? t("ui.qwen_ai_assistant")
+                      : t("ui.rulesbased_explanation")}
                 </strong>
                 <p>
                   {m.mode === "local"
@@ -1506,14 +1478,26 @@ function Copilot({ state, offline }: { state: State; offline: boolean }) {
                     : m.answer}
                 </p>
                 <small>
+                  {m.explanationOmitted && t("v2.narrativeOmitted")}{" "}
+                  {m.plan && t("v2.historicalPlan")}{" "}
                   {m.noticeKey
                     ? financialText(m.noticeKey, getLocale())
                     : m.notice}
                 </small>
+                {m.verified && (
+                  <div className="verified-result">
+                    <strong>{t("v2.verifiedResult")}</strong>
+                    <VerifiedResult
+                      value={m.verified.result}
+                      onLesson={onLesson}
+                    />
+                  </div>
+                )}
                 {m.simulation && (
                   <>
                     <p>{t("simulation.disclaimer")}</p>
                     <AllocationView plan={m.simulation} />
+                    <p>{explain(m.simulation, getLocale())}</p>
                   </>
                 )}
               </div>
@@ -1567,7 +1551,14 @@ function Copilot({ state, offline }: { state: State; offline: boolean }) {
 }
 export default function App() {
   useLocale();
+  const [recoveryMode, setRecoveryMode] = useState(() =>
+    ["reset", "verify"].includes(
+      new URLSearchParams(location.search).get("accountAction") ?? "",
+    ),
+  );
+  const [initialLogin, setInitialLogin] = useState(false);
   const account = useRef<string | null>(null);
+  const [lessonRecommendation, setLessonRecommendation] = useState("cashflow");
   const [state, setState] = useState<State | null>(null),
     [loading, setLoading] = useState(true),
     [page, setPage] = useState<Page>("overview"),
@@ -1578,6 +1569,17 @@ export default function App() {
   async function refresh() {
     try {
       const next = await api<State>("/state");
+      if (
+        !next ||
+        !next.balances ||
+        ![
+          next.safeToSpend,
+          next.revision,
+          ...Object.values(next.balances),
+        ].every((n) => Number.isSafeInteger(n) && n >= 0) ||
+        next.safeToSpend > next.balances.flexible
+      )
+        throw new ApiError("SERVER_VERSION_MISMATCH", 200);
       if (account.current !== next.accountId) {
         setLocale(next.locale);
         account.current = next.accountId;
@@ -1585,9 +1587,14 @@ export default function App() {
       setState(next);
       setError("");
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) {
+      if (
+        e instanceof ApiError &&
+        e.status === 401 &&
+        e.code === "UNAUTHORIZED"
+      ) {
         setState(null);
         account.current = null;
+        setError("");
       } else {
         setError(errorText(e));
         throw e;
@@ -1646,6 +1653,28 @@ export default function App() {
       setError(errorText(e));
     }
   }
+  if (recoveryMode)
+    return (
+      <main className="onboarding">
+        <div className="brand-row">
+          <Brand />
+          <LanguageSwitcher />
+        </div>
+        <section className="panel">
+          <h1>{t("account.help")}</h1>
+          <AccountRecovery
+            standalone
+            onComplete={() => {
+              setRecoveryMode(false);
+              setInitialLogin(true);
+              setState(null);
+              account.current = null;
+              refresh().catch(() => {});
+            }}
+          />
+        </section>
+      </main>
+    );
   if (loading)
     return (
       <main className="loading">
@@ -1666,7 +1695,12 @@ export default function App() {
             </Notice>
           </div>
         )}
-        <Auth onSuccess={refresh} offline={offline} />
+        <Auth
+          onSuccess={refresh}
+          offline={offline}
+          initialLogin={initialLogin}
+          serverBlocked={error === "SERVER_VERSION_MISMATCH"}
+        />
       </>
     );
   if (!state.onboarded)
@@ -1831,18 +1865,47 @@ export default function App() {
             )}
             {page === "overview" && <Overview state={state} go={go} />}{" "}
             {page === "income" && (
-              <Income state={state} refresh={refresh} offline={offline} />
+              <>
+                <Income state={state} refresh={refresh} offline={offline} />
+                <BillsV2
+                  state={state}
+                  revision={state.revision}
+                  refresh={refresh}
+                  offline={offline}
+                />
+              </>
             )}{" "}
             {page === "goals" && (
               <Goals state={state} refresh={refresh} offline={offline} />
             )}{" "}
             {page === "spending" && (
-              <Spending state={state} refresh={refresh} offline={offline} />
+              <>
+                <Spending state={state} refresh={refresh} offline={offline} />
+                <TransactionsV2
+                  state={state}
+                  refresh={refresh}
+                  offline={offline}
+                />
+              </>
             )}{" "}
             {page === "learn" && (
-              <Learn state={state} refresh={refresh} offline={offline} />
+              <EducationV2
+                completedLessons={state.completedLessons}
+                initialLesson={lessonRecommendation}
+                refresh={refresh}
+                offline={offline}
+              />
             )}{" "}
-            {page === "copilot" && <Copilot state={state} offline={offline} />}{" "}
+            {page === "copilot" && (
+              <Copilot
+                state={state}
+                offline={offline}
+                onLesson={(id) => {
+                  setLessonRecommendation(id);
+                  go("learn");
+                }}
+              />
+            )}{" "}
             {page === "settings" && (
               <>
                 <section className="panel">

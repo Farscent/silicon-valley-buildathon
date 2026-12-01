@@ -3,14 +3,17 @@ import { api, ApiError } from "../api";
 import { t, getLocale } from "../i18n";
 import { formatMoney } from "../../shared/locale";
 import { explain, type Snapshot, type Allocation } from "../../shared/finance";
-type Draft =
+import { today } from "../../shared/dates";
+import { categories } from "./TransactionsV2";
+type Draft = { transactionDate?: string; category?: string } & (
   | { kind: "income"; amount: number; note: string; days: number }
   | {
       kind: "expense";
       amount: number;
       note: string;
       envelope: "essentials" | "emergency" | "flexible";
-    };
+    }
+);
 export function NaturalEntry({
   state,
   offline,
@@ -22,6 +25,7 @@ export function NaturalEntry({
   refresh: () => Promise<void>;
   renderPlan: (p: Allocation) => ReactNode;
 }) {
+  const [queue, setQueue] = useState<Draft[]>([]);
   const [text, setText] = useState(""),
     [consent, setConsent] = useState(false),
     [draft, setDraft] = useState<Draft | null>(null),
@@ -39,12 +43,13 @@ export function NaturalEntry({
     setError("");
     setSaved(false);
     try {
-      const result = await api("/entries/interpret", {
+      const result = await api("/entries/interpret-batch", {
         text,
         consent,
         locale: getLocale(),
       });
       setDraft(result.draft);
+      setQueue(result.drafts?.slice(1) ?? []);
       setPreview(null);
       commandId.current = crypto.randomUUID();
     } catch (e) {
@@ -65,6 +70,8 @@ export function NaturalEntry({
               amount: draft.amount,
               days: draft.days,
               source: draft.note,
+              transactionDate: draft.transactionDate ?? today(),
+              category: draft.category ?? "income",
             })
           : {},
       );
@@ -86,20 +93,26 @@ export function NaturalEntry({
               amount: draft.amount,
               days: draft.days,
               source: draft.note,
+              transactionDate: draft.transactionDate ?? today(),
+              category: draft.category ?? "income",
               revision: preview.revision,
               commandId: commandId.current,
             }
           : {
               amount: draft.amount,
               note: draft.note,
+              transactionDate: draft.transactionDate ?? today(),
+              category: draft.category ?? draft.envelope,
               envelope: draft.envelope,
               commandId: commandId.current,
             },
       );
       await refresh();
-      setDraft(null);
+      setDraft(queue[0] ?? null);
+      setQueue(queue.slice(1));
       setPreview(null);
-      setText("");
+      commandId.current = crypto.randomUUID();
+      if (!queue.length) setText("");
       setSaved(true);
     } catch (e) {
       setError(e instanceof ApiError ? e.code : "INTERNAL_SERVER_ERROR");
@@ -154,6 +167,53 @@ export function NaturalEntry({
             <h3>{t("entry.review")}</h3>
             <p>{draft.kind === "income" ? t("ui.income") : t("ui.expense")}</p>
             <div className="form-grid">
+              <label className="field">
+                <span>{t("v2.date")}</span>
+                <input
+                  type="date"
+                  max={today()}
+                  value={draft.transactionDate ?? today()}
+                  required
+                  onChange={(e) => update({ transactionDate: e.target.value })}
+                />
+              </label>
+              <label className="field">
+                <span>{t("v2.category")}</span>
+                <select
+                  value={
+                    draft.category ??
+                    (draft.kind === "income" ? "income" : draft.envelope)
+                  }
+                  onChange={(e) => update({ category: e.target.value })}
+                >
+                  {categories
+                    .filter((k) =>
+                      draft.kind === "income"
+                        ? [
+                            "income",
+                            "salary",
+                            "freelance",
+                            "business",
+                            "gift",
+                            "other",
+                          ].includes(k)
+                        : ![
+                            "income",
+                            "salary",
+                            "freelance",
+                            "business",
+                            "gift",
+                            "transfer",
+                            "opening_balance",
+                          ].includes(k),
+                    )
+                    .map((k) => (
+                      <option key={k} value={k}>
+                        {t(`v2.${k}`)}
+                      </option>
+                    ))}
+                </select>
+              </label>
               <label className="field">
                 <span>{t("ui.income_amount")}</span>
                 <input

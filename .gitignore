@@ -8,3 +8,7 @@ output/
 .npm-cache/
 .playwright-cli/
 *.log
+
+# Financial snapshots and operator backups are never source artifacts.
+secure-backups/
+*.sqlite*

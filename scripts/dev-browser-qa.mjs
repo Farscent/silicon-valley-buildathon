@@ -8,7 +8,7 @@ try {
   const page = await browser.newPage(),
     errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("http://127.0.0.1:5180");
+  await page.goto(process.env.QA_BASE_URL ?? "http://127.0.0.1:5180");
   await page.getByRole("button", { name: "English", exact: true }).click();
   await page
     .getByRole("heading", { name: "Start where you are.", exact: true })
@@ -21,7 +21,7 @@ try {
   assert.equal(result.body.data.application, "fincheck");
   await page.reload();
   assert.equal(await page.locator("html").getAttribute("lang"), "en-US");
-  await page.goto("http://127.0.0.1:5190");
+  await page.goto(process.env.QA_UNAVAILABLE_URL ?? "http://127.0.0.1:5190");
   await page
     .getByRole("alert")
     .filter({ hasText: "Server belum dapat dihubungi" })

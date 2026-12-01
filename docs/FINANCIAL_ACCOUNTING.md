@@ -1,0 +1,36 @@
+# V2 financial accounting and planning
+
+## Continuous ledger
+`accounts.state` contains materialized envelopes and goals. `transactions` contains the continuous financial ledger. Every command uses `BEGIN IMMEDIATE`; it validates ownership, matches the command fingerprint, checks ledger/envelope reconciliation, applies the operation, records its exact envelope deltas, checks reconciliation again, saves state and an immutable event, then commits. Exceptions roll back all records. Client-supplied or model-supplied user IDs are never authoritative.
+
+External income adds money; external expenses subtract it. Envelope and goal transfers sum to zero. Income allocations are internal subdivisions of the same receipt, never extra income or spending. Savings allocation reporting is net reserve movement from income allocations and internal transfers, separate from external cash flow. Emergency/goal withdrawals recorded as spending are external expenses. Amounts and deltas are integer IDR; no translated identifiers or formatted strings are stored as money.
+
+For any month: **opening balance + received income - paid expenses + opening adjustments = closing balance**. Reserve allocations are already part of that total. Months are filtered views, not independent accounts. Estimated/legacy/incomplete records are disclosed. No claim of bank reconciliation or complete historical knowledge is made. Percentages are omitted for non-positive baselines or incomplete periods.
+
+## Dates and migration
+`transaction_date` is a date-only event date; `created_at` and `updated_at` are UTC timestamps. Jakarta is the explicit date/formatting timezone; configurable per-user timezones are not implemented. Only present/past transactions post. Future obligations belong to bills.
+
+On first V2 open, existing on-disk accounts receive a consistent `.pre-v2-<timestamp>.sqlite` backup before ledger conversion. Migration derives income/expense rows from immutable events, marks dates inferred in Jakarta as estimated, then adds an explicit residual opening adjustment that preserves each existing envelope and goal exactly. A `ledger_origins` marker makes migration idempotent. Existing filenames, users, passwords, sessions, events, balances, goals, preferences and lesson IDs remain. Do not run an old server against a migrated database: divergence is rejected with `LEDGER_MISMATCH`, never silently repaired. Stop old processes, back up, and investigate their writes.
+
+Backdated receipts use current available funds to create a reviewed allocation; they do not reconstruct a fictional historical financial state. Historical reports use the actual event date. Incomplete earlier history can produce negative recorded balances; this is disclosed rather than fabricated away.
+
+## Corrections
+Preview executes under a savepoint and rolls back. Confirmation checks both account revision and transaction version, reverses exact stored deltas, applies the reviewed replacement, audits before/after records and soft-voids when requested. Metadata-only corrections preserve original allocations. Existing dependent spending or protected bill reserves may prevent reversal. Reallocate explicitly with internal transfers or adjust a reservation before retrying. There is no automatic reserve withdrawal or automatic reconciliation wizard. Type/envelope corrections are supported by the API for income/expenses; the UI currently exposes descriptions, dates, categories, amounts and voiding. Transfer/opening adjustments support metadata corrections or a reviewed void, not arbitrary amount changes. A linked expense records the exact reservation consumed (`reservation_used`). A correction restores that subledger delta before applying the replacement; a void restores the tracked consumed reservation. The preview shows before/after funding and payment impact. Records created before this provenance field default to zero rather than inventing an unknown historical reservation; their existing funds remain preserved.
+
+Immutable event plans are historical snapshots. Current reports and the planning endpoint recalculate from current inputs. A past snapshot is never rewritten as if it originally knew later corrections. Updated income allocations still require explicit confirmation.
+
+## Recurring obligations
+Bills are definitions plus deterministic occurrence IDs `billUUID:YYYY-MM-DD`. One-time, weekly, monthly and yearly recurrence are anchored to the original day; short months clamp to their last day and leap-year anniversaries recover. Instances are derived rather than repeatedly inserted. Supported financial dates are 1900–2100. Definitions can be ended; schedule/amount corrections currently use end-and-recreate, preserving old instances and payment links.
+
+Funding (`unfunded`, `partial`, `funded`, `not_needed`) and payment (`upcoming`, `partial`, `paid`, `overdue`) are separate. Reservations are a protected subset of essential funds, not another balance. Linking an expense reduces the outstanding amount once and consumes its reservation; unlinked spending cannot spend other bill reserves. Increasing a reservation or paying must fit existing essential funds. Reservations cannot exceed the unpaid bill.
+
+## Adaptive planning
+Keep the original deterministic allocator and its starter emergency-buffer policy. Priorities remain essentials, emergency resilience, goals, flexible spending. The configured monthly essential estimate includes named bills. For the planning horizon, essential funding is:
+
+`max(0, max(estimated period essentials - already paid current-period needs, unpaid bills due in period) + overdue obligations before period - (existing essential envelope - reservations outside the period))`.
+
+Outstanding includes overdue unpaid bills. Linked payments for bills due outside the horizon are not subtracted from current living needs. Payments for bills due within the horizon are counted once even if prepaid before it. Unlinked essential expenses are counted by actual transaction date. Income simulations reuse this same obligation-aware planning context. Safe-to-spend/purchase estimates reduce flexible funds by outstanding essential funding needs, without moving any reserve. Already paid expenses and funded envelopes reduce requirements. Bill reservations do not create extra money. This inclusive-estimate rule avoids adding the same rent twice; users must enter a realistic total essential estimate. Optional subscriptions should be reviewed when selecting obligations.
+
+The period ends before the next expected income date when known, otherwise uses the configured 1–365-day horizon. Repeated current-period receipts reuse the period; earlier spending reduces remaining needs. Expected income is displayed only. Contribution percentages configure surplus allocation; the starter buffer still takes precedence. Goals use the original priority/deadline order. A shortfall stops new optional allocations. The app never automatically withdraws emergency or goal funds.
+
+Limits: the 30-day proration is an assumption, not a prediction; long horizons and omitted expenses can distort estimates. Current monthly view and income-event plan complement each other. No monthly reset, banking sync, debt amortization engine, financial impact guarantee or automated money transfer exists.
