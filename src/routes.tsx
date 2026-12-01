@@ -1,4 +1,6 @@
 import { useSyncExternalStore, type ComponentPropsWithoutRef } from "react";
+import { educationDefinitions } from "../shared/education";
+import { COURSE_ID, isCourseStep } from "../shared/course";
 
 const paths = {
   landing: "/",
@@ -33,9 +35,16 @@ const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const transaction = new RegExp(`^/transactions/(${uuid})/edit$`);
 const goal = new RegExp(`^/goals/(${uuid})/(edit|contribute|release)$`);
 export function matchRoute(pathname: string): {
-  page: Destination | "editTransaction" | "goalTask" | "lesson" | "missing";
+  page:
+    | Destination
+    | "editTransaction"
+    | "goalTask"
+    | "lesson"
+    | "course"
+    | "missing";
   value?: string;
   task?: "edit" | "contribute" | "release";
+  step?: string;
 } {
   const path = pathname.replace(/\/+$/, "") || "/";
   const name = exact.get(path);
@@ -49,8 +58,18 @@ export function matchRoute(pathname: string): {
       value: match[1],
       task: match[2] as "edit" | "contribute" | "release",
     };
+  const course = /^\/learn\/course\/([a-z-]+)(?:\/([a-z-]+))?$/.exec(path);
+  if (course) {
+    if (course[1] !== COURSE_ID || (course[2] && !isCourseStep(course[2])))
+      return { page: "missing" };
+    return { page: "course", value: course[1], step: course[2] };
+  }
   const lesson = /^\/learn\/([a-z-]+)$/.exec(path);
-  if (lesson) return { page: "lesson", value: lesson[1] };
+  if (lesson) {
+    if (!educationDefinitions.some((item) => item.id === lesson[1]))
+      return { page: "missing" };
+    return { page: "lesson", value: lesson[1] };
+  }
   return { page: "missing" };
 }
 export const publicPages = new Set([

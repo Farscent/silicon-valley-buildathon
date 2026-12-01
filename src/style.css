@@ -1028,6 +1028,81 @@ progress::-moz-progress-bar {
   grid-template-columns: 280px 1fr;
   gap: 28px;
 }
+.learn-library,
+.learn-suggest,
+.course-nav,
+.course-effect {
+  display: grid;
+  gap: 16px;
+}
+.path-cards,
+.course-groups,
+.course-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.course-figures {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+.course-figures div,
+.course-lines li {
+  min-width: 0;
+}
+.course-figures dd,
+.course-lines strong {
+  overflow-wrap: anywhere;
+}
+.course-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.course-steps a {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: #52685e;
+  text-decoration: none;
+}
+.course-steps a[aria-current="step"] {
+  background: #e6eedf;
+  color: #173e35;
+  font-weight: 600;
+}
+.course-lines {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.course-lines li,
+.course-choice {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
+}
+.course-choice {
+  align-items: flex-start;
+  padding: 12px;
+  border: 1px solid #d9e1d9;
+  border-radius: 8px;
+}
+.course-choice small {
+  display: block;
+  color: #52685e;
+  font-weight: 400;
+}
+.course-nav {
+  grid-template-columns: repeat(auto-fit, minmax(160px, max-content));
+  margin-top: 16px;
+}
 .lesson-list > p {
   font-size: 0.8125rem;
   color: #52685e;
@@ -1346,7 +1421,10 @@ legend {
   .today {
     display: none;
   }
-  .learn-grid {
+  .learn-grid,
+  .path-cards,
+  .course-groups,
+  .course-figures {
     grid-template-columns: 1fr;
   }
   .lesson-list {

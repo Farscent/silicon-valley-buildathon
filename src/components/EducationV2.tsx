@@ -23,21 +23,37 @@ export function EducationV2({
     lessons = getEducationCatalog(locale),
     selected = initialLesson,
     [recommended, setRecommended] = useState<string[]>([]),
+    [stored, setStored] = useState<{
+      answers: Record<string, number>;
+      score: number;
+      best_score: number;
+      total: number;
+      completed_at: string | null;
+    } | null>(null),
     [answers, setAnswers] = useState<Record<string, number>>({}),
     [result, setResult] = useState<any>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const lesson = lessons.find((l) => l.id === selected)!,
-    done = completedLessons.includes(selected);
+    done = completedLessons.includes(selected) || !!stored?.completed_at;
   useEffect(() => {
     let active = true;
+    setResult(null);
     api("/education")
-      .then((d) => active && setRecommended(d.recommended))
+      .then((d) => {
+        if (!active) return;
+        setRecommended(d.recommended);
+        const row = d.results?.find(
+          (item: { lesson_id: string }) => item.lesson_id === selected,
+        );
+        setStored(row ?? null);
+        setAnswers(row?.answers ?? {});
+      })
       .catch((e) => active && setError(code(e)));
     return () => {
       active = false;
     };
-  }, [locale, completedLessons]);
+  }, [locale, completedLessons, selected]);
   async function quiz(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -57,7 +73,7 @@ export function EducationV2({
         <h2>{t("edu.paths")}</h2>
         {["foundations", "resilience", "wealth", "decisions"].map((path) => (
           <section key={path}>
-            <h3>{t("edu." + path)}</h3>
+            <h3>{t(`edu.${path}`)}</h3>
             <p className="fine">
               {t("edu.progress")}:{" "}
               {
@@ -90,6 +106,9 @@ export function EducationV2({
       </aside>
       <article className="panel lesson">
         <VError error={error} />
+        <Link className="text-button" href="/learn">
+          {t("edu.allLessons")}
+        </Link>
         <h2>{lesson.title}</h2>
         <p className="fine">
           {lesson.difficulty} · {lesson.minutes} {t("edu.minutes")}
@@ -165,11 +184,30 @@ export function EducationV2({
             {t("edu.check")}
           </button>
         </form>
-        {(done || result) && (
-          <p className="notice good" role="status">
-            <span>{result ? `${result.score}/${result.total} ` : ""}</span>
-            <span>{done ? t("edu.complete") : t("edu.retry")}</span>
-          </p>
+        {(done || result || stored) && (
+          <div className="notice good" role="status">
+            {done && <p>{t("edu.complete")}</p>}
+            {done && <p>{t("edu.completedKept")}</p>}
+            {(result || stored) && (
+              <p>
+                {t("edu.latestScore", {
+                  score: result?.score ?? stored?.score ?? 0,
+                  total:
+                    result?.total ?? stored?.total ?? lesson.questions.length,
+                })}
+              </p>
+            )}
+            {(result?.bestScore ?? stored?.best_score) !== undefined && (
+              <p>
+                {t("edu.bestScore", {
+                  score: result?.bestScore ?? stored?.best_score,
+                  total:
+                    result?.total ?? stored?.total ?? lesson.questions.length,
+                })}
+              </p>
+            )}
+            {result && result.score < result.total && <p>{t("edu.retry")}</p>}
+          </div>
         )}
         <Link className="text-button below" href={`/learn/${lesson.next}`}>
           {t("edu.nextLesson")}:{" "}
@@ -190,7 +228,7 @@ export function EducationV2({
                 {source.published ?? t("edu.undated")} · {t("edu.accessed")}{" "}
                 {source.accessed}
                 <br />
-                {t("edu." + source.status)}
+                {t(`edu.${source.status}`)}
               </p>
             );
           })}
@@ -221,7 +259,7 @@ function Exercise({ kind }: { kind: string }) {
   return (
     <details>
       <summary>{t("edu.calculator")}</summary>
-      <p className="fine">{t("edu." + kind)}</p>
+      <p className="fine">{t(`edu.${kind}`)}</p>
       <form onSubmit={calculate}>
         <div className="form-grid">
           <label className="field">

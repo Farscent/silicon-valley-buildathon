@@ -10,37 +10,39 @@ FinCheck helps people in Indonesia turn income into an essentials-first plan the
 
 ## What shipped
 
-| Area | Current behavior |
-| --- | --- |
-| Customer journey | Addressable public and private pages, sign-in return paths, Back/Forward support, skippable and replayable setup, a feature tour, and dedicated pages for longer tasks. Short confirmations stay in dialogs. |
-| Transactions | One entry flow for income and expenses; chronological monthly ledger; direct Edit and Delete; date changes appear in the correct month. Users can record a real expense with a disclosed shortfall. |
-| Plan, bills and goals | Review, customize, or defer allocation of an income receipt; adjust exact IDR amounts later. Protect bill reservations. Create, edit, fund, release, complete, archive, or delete a goal. Deletion releases savings without creating income. |
-| Dashboard and Analytics | Recorded balance, safe-to-spend, upcoming bills, goals, recent activity, and actual ledger reports. Dashboard and Analytics offer Bars and mirrored Flow charts. A month opens the corresponding ledger; chart style is remembered on the device. |
-| Visual system | One light forest/sage glass workspace, including Analytics, with warm spending accents. Grouped page finder with `Ctrl+K`, globe language menu, and the geometric F/check mark across the app and PWA assets. [DESIGN.md](../DESIGN.md) records the reference decisions. |
-| Learn and Help | Ten bilingual lessons in four paths, 30 quiz questions, five illustrative calculators, sourced references, completion tracking, basic account-aware recommendations, and separate product help. |
-| Assistant | Deterministic product guidance and optional Ollama/DashScope Qwen flows. The provider can explain plans, draft entries, and request read-only calculations. A person reviews and confirms any financial change. |
+| Area                    | Current behavior                                                                                                                                                                                                                                                         |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Customer journey        | Addressable public and private pages, sign-in return paths, Back/Forward support, skippable and replayable setup, a feature tour, and dedicated pages for longer tasks. Short confirmations stay in dialogs.                                                             |
+| Transactions            | One entry flow for income and expenses; chronological monthly ledger; direct Edit and Delete; date changes appear in the correct month. Users can record a real expense with a disclosed shortfall.                                                                      |
+| Plan, bills and goals   | Review, customize, or defer allocation of an income receipt; adjust exact IDR amounts later. Protect bill reservations. Create, edit, fund, release, complete, archive, or delete a goal. Deletion releases savings without creating income.                             |
+| Dashboard and Analytics | Recorded balance, safe-to-spend, upcoming bills, goals, recent activity, and actual ledger reports. Dashboard and Analytics offer Bars and mirrored Flow charts. A month opens the corresponding ledger; chart style is remembered on the device.                        |
+| Visual system           | One light forest/sage glass workspace, including Analytics, with warm spending accents. Grouped page finder with `Ctrl+K`, globe language menu, and the geometric F/check mark across the app and PWA assets. [DESIGN.md](../DESIGN.md) records the reference decisions. |
+| Learn and Help          | Ten bilingual lessons in four paths, 30 quiz questions, five illustrative calculators, sourced references, completion tracking, basic account-aware recommendations, and separate product help.                                                                          |
+| Assistant               | Deterministic product guidance and optional Ollama/DashScope Qwen flows. The provider can explain plans, draft entries, and request read-only calculations. A person reviews and confirms any financial change.                                                          |
 
 The local **Test** scenario has 4,593 synthetic records from December 2021 through November 2026, 73–78 entries per month, and Rp3,000,000 monthly income. June through August and November come in under budget; September runs Rp180,000 over; October comes in Rp40,000 under. December 2026 is intentionally empty. The seed includes examples such as daily meals, Rp12,000–15,000 Gojek rides, and weekly laundry. Use it to inspect a populated journey, not as evidence of user behavior.
 
 ## What is still shallow
 
-- **Learn behaves like a lesson reader.** `/learn` defaults to Cash Flow instead of helping people choose or resume a course. A long article and quiz do most of the work; five lessons have optional calculators. The product can recommend lessons, but recommendations mostly appear as a tag on the open lesson.
-- **Progress records results, not a learning journey.** The API stores a result per lesson and preserves completion after a later retry. There is no durable in-progress step or practice schedule. Navigating away discards local quiz answers. The reader can show an older completion alongside a new lower score without explaining the distinction. Recommendations do not yet filter out completed lessons.
+- **Only one course is a journey.** `/learn` is a library with one suggested next step, path cards, and Continue. The pilot course is “Make Rp3 million last the month” at `/learn/course/last-the-month`. The other ten lessons are still articles plus a quiz. Five still use generic calculators.
+- **Lesson quizzes remember a submitted result, not an unsaved attempt.** Completion, latest score, and best score stay distinct, and a failed retake does not erase completion. Answers are restored after a submitted check. An unsaved selection is still local. There is no practice schedule.
 - **The return visit needs a clearer purpose.** Users can see their balances and act, but the next useful action after sign-up, a shortfall, a new income event, or a new month needs more guidance. The feature tour introduces controls; it does not establish a useful personal routine.
 - **Some advanced flows need another pass.** Long-history search and monthly comparison need to be distinguished from page search. Recurring bill edits still use end-and-recreate. Forecasts for unpaid bills, variable income, and goals need visible assumptions and better empty states. There is no bank sync or real payment execution.
 - **The brand is coherent but still generic.** The F/check mark is usable at small sizes and consistent across assets, but it is an early mark. The glass treatment and sage palette should support a distinctive FinCheck experience beyond the balance and assistant cards.
 
+The Learn sprint shipped the pilot course, a library at `/learn`, course progress in `learning_progress`, and suggestions with reason codes. Practice is a labeled sandbox. It does not post a transaction or move savings, and saving a step does not bump the financial revision. `--refresh-demo` does not delete `learning_results` or `learning_progress`. API contract remains v3.
+
 ## Priority one: Learn
 
-### Build a complete short course first
+### The short course is in the product
 
-Start with **“Make Rp3 million last the month”**. Reuse the demo as an explicitly labeled example. Have the learner inspect a month such as September, distinguish repeat expenses from an occasional outing, try a change in a sandbox, and see its effect on the next month’s plan. End with a clear optional action, such as opening that month in Analytics or previewing an allocation. Support users who have no account history with the same example. A practice exercise must never silently post a transaction or shift savings.
+**“Make Rp3 million last the month”** is the shipped pilot. It reuses the labeled September 2026 Test scenario, separates repeat costs from the occasional outing, and runs the change in a sandbox. The apply step can open that month in the ledger or analytics only when the month is in the signed-in records, or preview an allocation on `/plan`. Empty accounts use the same example. The sandbox never posts a transaction or moves savings.
 
-| Slice | Deliverable | Acceptance check |
-| --- | --- | --- |
-| Discover and resume | Make `/learn` a library with one suggested next step, visible progress, path cards, and Continue. Keep `/learn/:lessonId` as a direct link into a lesson. | A first-time user can pick a starting point unaided; an existing learner can resume after refresh, Back/Forward, or a language change. |
-| Teach through a decision | Break the pilot into short steps: explain, demonstrate, practice, show feedback, then apply. Give calculators everyday field labels and show their assumptions and units. | A learner can explain why September went over budget and identify one reasonable adjustment. The example supports both languages and keyboard/mobile use. |
-| Persist meaningful progress | Add a small progress model for started, in progress, and completed. Keep completed status, latest result, and any best result distinct. Use stable lesson and question identifiers across translations. | Existing completions survive the change. A failed retake does not appear as a failed course or erase completion. Resuming progress has no effect on balances or financial revisions. |
+| Slice                              | Deliverable                                                                                                                                                                                                                                                       | Acceptance check                                                                                                                                                                           |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Discover and resume                | Make `/learn` a library with one suggested next step, visible progress, path cards, and Continue. Keep `/learn/:lessonId` as a direct link into a lesson.                                                                                                         | A first-time user can pick a starting point unaided; an existing learner can resume after refresh, Back/Forward, or a language change.                                                     |
+| Teach through a decision           | Break the pilot into short steps: explain, demonstrate, practice, show feedback, then apply. Give calculators everyday field labels and show their assumptions and units.                                                                                         | A learner can explain why September went over budget and identify one reasonable adjustment. The example supports both languages and keyboard/mobile use.                                  |
+| Persist meaningful progress        | Add a small progress model for started, in progress, and completed. Keep completed status, latest result, and any best result distinct. Use stable lesson and question identifiers across translations.                                                           | Existing completions survive the change. A failed retake does not appear as a failed course or erase completion. Resuming progress has no effect on balances or financial revisions.       |
 | Connect recommendations to context | Surface a short explanation for each suggestion. Start with understandable signals: recent completed-month cash flow, an unfunded bill, or insufficient emergency reserves. Exclude completed lessons from first-pass recommendations unless labeled as a review. | A new account sees a useful starting point. The demo gets a relevant suggestion even on December 1 with no activity. The learner can opt into using their own figures or keep the example. |
 
 ### Content and validation
@@ -59,13 +61,13 @@ Start with **“Make Rp3 million last the month”**. Reuse the demo as an expli
 
 ## Engineering map and guardrails
 
-| Area | Where to start |
-| --- | --- |
-| Routing, shell and UI | `src/routes.tsx`, `src/App.tsx`, `src/components/`, `src/components/ui/`, `src/finance-ui.css` |
-| Learn and bilingual content | `src/components/EducationV2.tsx`, `shared/education.ts`, `shared/locales/{id,en}/education-v2.json`, `server/education.ts` |
-| Ledger, plans and charts | `shared/finance.ts`, `server/{ledger,autonomy,obligations,v2,analytics}.ts`, [financial accounting](FINANCIAL_ACCOUNTING.md) |
-| Assistant and provider boundaries | `server/{provider,qwen,ai-tools,product-help}.ts`, `src/components/NaturalEntry.tsx` |
-| Demo and verification | `scripts/{seed-student,student-history}.ts`, `scripts/ux-browser-qa.mjs`, `tests/` |
+| Area                              | Where to start                                                                                                                                                       |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Routing, shell and UI             | `src/routes.tsx`, `src/App.tsx`, `src/components/`, `src/components/ui/`, `src/finance-ui.css`                                                                       |
+| Learn and bilingual content       | `src/components/Learn.tsx`, `src/components/EducationV2.tsx`, `shared/course.ts`, `shared/education.ts`, `shared/locales/{id,en}/course.json`, `server/education.ts` |
+| Ledger, plans and charts          | `shared/finance.ts`, `server/{ledger,autonomy,obligations,v2,analytics}.ts`, [financial accounting](FINANCIAL_ACCOUNTING.md)                                         |
+| Assistant and provider boundaries | `server/{provider,qwen,ai-tools,product-help}.ts`, `src/components/NaturalEntry.tsx`                                                                                 |
+| Demo and verification             | `scripts/{seed-student,student-history}.ts`, `scripts/ux-browser-qa.mjs`, `tests/`                                                                                   |
 
 - Stack: React 19, TypeScript, Vite, Tailwind v4, Radix and locally owned shadcn-style components. Express serves the API and the production build. SQLite uses `node:sqlite`, and the frontend and backend share **API contract v3**.
 - Financial writes must conserve integer IDR, honor account ownership and reserved funds, maintain ledger/envelope reconciliation, and be idempotent under retry. Preserve correction audit trails and distinguish internal movements from cash flow.

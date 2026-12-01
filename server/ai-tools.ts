@@ -177,10 +177,13 @@ export function userTools(
         newAllocationsConfirmed: false,
       };
     }
+    const suggested = recommendations(state, {
+      completed: state.completedLessons,
+    });
     return {
-      recommended: recommendations(state),
+      recommended: suggested,
       lessons: getEducationCatalog(locale)
-        .filter((l) => recommendations(state).slice(0, 3).includes(l.id))
+        .filter((l) => suggested.slice(0, 3).includes(l.id))
         .map((l) => ({
           id: l.id,
           title: l.title,

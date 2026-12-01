@@ -72,6 +72,7 @@ import {
 } from "./components/Guide";
 import { AccountRecovery } from "./components/AccountRecovery";
 import { EducationV2 } from "./components/EducationV2";
+import { CourseView, LearnLibrary } from "./components/Learn";
 import { BillForm, BillsV2 } from "./components/BillsV2";
 import { today } from "../shared/dates";
 import { NaturalEntry } from "./components/NaturalEntry";
@@ -88,6 +89,7 @@ import {
 import { Landing, PublicLayout } from "./components/PublicPages";
 import { Analytics } from "./components/Analytics";
 import { getEducationCatalog } from "../shared/education";
+import { courseCopy, suggestionHref, type Suggestion } from "../shared/course";
 import { VError } from "./components/UX";
 import { WorkspaceSearch } from "./components/WorkspaceSearch";
 type EventRecord = {
@@ -853,6 +855,8 @@ function Income({
   );
 }
 function Overview({ state, go }: { state: State; go: (p: Page) => void }) {
+  const locale = useLocale();
+  const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
   const latest = state.events.find((e) => e.kind === "income");
   const total =
     Object.values(state.balances).reduce((s, n) => s + n, 0) +
@@ -863,6 +867,21 @@ function Overview({ state, go }: { state: State; go: (p: Page) => void }) {
     ? state.balances.emergency / state.profile.monthlyEssentials
     : 0;
   const [example, setExample] = useState(false);
+  useEffect(() => {
+    let active = true;
+    api<{ suggestions: Suggestion[] }>("/education")
+      .then((data) => active && setSuggestion(data.suggestions?.[0] ?? null))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [locale, state.completedLessons, state.revision]);
+  const suggestionTitle =
+    suggestion?.id === "last-the-month"
+      ? courseCopy(locale).title
+      : (getEducationCatalog(locale).find(
+          (lesson) => lesson.id === suggestion?.id,
+        )?.title ?? t("edu.libraryTitle"));
   return (
     <>
       <div className="overview-grid">
@@ -1025,14 +1044,19 @@ function Overview({ state, go }: { state: State; go: (p: Page) => void }) {
       <section className="learning-banner">
         <BookOpen />
         <div>
-          <h3>{t("ui.more_understanding_more_confidence")}</h3>
+          <h3>{suggestionTitle}</h3>
           <p>
-            {state.balances.emergency < state.profile.monthlyEssentials
-              ? t("education.recommendBuffer")
-              : t("education.recommendIrregular")}
+            {suggestion
+              ? t(`edu.reason.${suggestion.reason}`)
+              : t("edu.libraryPrompt")}
           </p>
         </div>
-        <button className="text-button" onClick={() => go("learn")}>
+        <button
+          className="text-button"
+          onClick={() =>
+            navigate(suggestion ? suggestionHref(suggestion.id) : "/learn")
+          }
+        >
           {t("ui.start_learning")}
           <ChevronRight size={18} />
         </button>
@@ -1782,6 +1806,7 @@ export default function App() {
     goals: t("ui.financial_goals"),
     learn: t("ui.learn"),
     lesson: t("ui.learn"),
+    course: t("ui.learn"),
     copilot: t("ui.ai_assistant"),
     settings: t("ui.settings"),
     spending: t("ui.transactions"),
@@ -1908,7 +1933,7 @@ export default function App() {
         ? "goals"
         : page === "adjust"
           ? "income"
-          : page === "lesson"
+          : page === "lesson" || page === "course"
             ? "learn"
             : page === "simulation"
               ? "copilot"
@@ -2044,6 +2069,11 @@ export default function App() {
                         href: pathFor(n.id),
                         description: t(`studio.intro.${n.id}`),
                       })),
+                    {
+                      label: courseCopy(getLocale()).title,
+                      href: "/learn/course/last-the-month",
+                      description: courseCopy(getLocale()).summary,
+                    },
                     {
                       label: t("ui.settings"),
                       href: "/settings",
@@ -2188,19 +2218,19 @@ export default function App() {
                 monthQuery={search.get("month")}
               />
             )}{" "}
-            {(page === "learn" || page === "lesson") && (
+            {page === "learn" && (
+              <LearnLibrary completedLessons={state.completedLessons} />
+            )}{" "}
+            {page === "lesson" && (
               <EducationV2
                 completedLessons={state.completedLessons}
-                initialLesson={
-                  getEducationCatalog(getLocale()).some(
-                    (l) => l.id === route.value,
-                  )
-                    ? route.value
-                    : undefined
-                }
+                initialLesson={route.value}
                 refresh={refresh}
                 offline={offline}
               />
+            )}{" "}
+            {page === "course" && (
+              <CourseView step={route.step} offline={offline} />
             )}{" "}
             {assistantFlow && (
               <div

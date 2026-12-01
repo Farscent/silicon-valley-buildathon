@@ -147,16 +147,25 @@ export function getEducationCatalog(locale: Locale = "id-ID") {
 }
 export function recommendations(
   state: Snapshot,
-  context: { negativeCashFlow?: boolean; unfundedBills?: number } = {},
+  context: {
+    negativeCashFlow?: boolean;
+    unfundedBills?: number;
+    completed?: string[];
+  } = {},
 ) {
+  const done = new Set(context.completed ?? []);
   const result: string[] = [];
   if (context.negativeCashFlow) result.push("cashflow");
   if (context.unfundedBills) result.push("bills");
-  if (state.balances.emergency < state.profile.monthlyEssentials)
+  if (
+    state.profile.monthlyEssentials > 0 &&
+    state.balances.emergency < state.profile.monthlyEssentials
+  )
     result.push("buffer");
   if (state.profile.incomeType === "irregular") result.push("irregular");
   if (state.goals.some((g) => g.saved < g.target)) result.push("goals");
-  return [...new Set([...result, "needs", "safety"])];
+  result.push("needs", "safety");
+  return [...new Set(result)].filter((id) => !done.has(id));
 }
 // Illustrative calculations, never account mutations or investment forecasts.
 export function educationCalculation(kind: string, a: number, b: number) {
