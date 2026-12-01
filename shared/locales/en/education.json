@@ -1,0 +1,54 @@
+{
+  "buffer": {
+    "title": "Emergency savings: start small",
+    "body": "An emergency fund is money reserved for urgent needs, such as medical costs or losing income. Start with one month of essentials, then adjust your target to your dependants and income stability. Keep it accessible and understand the risks of where you hold it. Do not force yourself to save when basic needs are not covered.",
+    "question": "When essential needs are not covered, the first step is to…",
+    "options": [
+      "Force yourself to invest",
+      "Prioritize essential expenses",
+      "Lock money into risky assets"
+    ],
+    "objective": "Understand emergency savings and choose a realistic first step.",
+    "explanation": "Cover basic needs first. Once they are met, build a buffer gradually without sacrificing essentials.",
+    "term": "Emergency fund",
+    "definition": "Accessible savings for urgent needs, rather than routine planned spending."
+  },
+  "irregular": {
+    "title": "Irregular income, a dependable plan",
+    "body": "Do not treat your best month as normal income. When money arrives, decide how many days it needs to last. Set aside essentials first, then reserves, goals, and flexible spending. Check actual bills: a daily estimate may not match their due dates.",
+    "question": "What should you decide when receiving irregular income?",
+    "options": [
+      "How many days the money needs to last",
+      "How much a friend earns",
+      "How to spend as much as possible"
+    ],
+    "objective": "Adapt plans to the time between income events and real bills.",
+    "explanation": "Decide how long the money must last so essentials are prioritized over the right period.",
+    "term": "Planning horizon",
+    "definition": "The number of days one income event must cover."
+  },
+  "debt": {
+    "title": "Debt and family obligations",
+    "body": "Include minimum debt payments, housing, food, transport, and family responsibilities in essential expenses. If you cannot pay, contact your authorized lender to discuss options. Avoid covering debt with a new expensive loan. After essentials and an initial buffer are secure, consider extra repayment on high-interest debt before optional goals.",
+    "question": "Minimum debt payments should be recorded as…",
+    "options": ["Flexible spending", "Essential expenses", "Additional income"],
+    "objective": "Recognize minimum debt payments and dependants as essential obligations.",
+    "explanation": "Minimum payments belong in essentials. Treating them as flexible spending understates your obligations.",
+    "term": "Minimum payment",
+    "definition": "The amount due under a loan agreement; understand the lender’s interest and terms."
+  },
+  "safety": {
+    "title": "Protect your account and question profit promises",
+    "body": "Never share your PIN, one-time code, or password. Check a provider’s authorization through official regulatory channels. Guaranteed returns and pressure to transfer immediately are warning signs. FinCheck does not request bank access or move money. Balances here are planning records, not bank account balances.",
+    "question": "Which action is safe?",
+    "options": [
+      "Sharing a one-time code with a caller",
+      "Trusting guaranteed-return promises",
+      "Checking a provider through official channels"
+    ],
+    "objective": "Recognize fraud warning signs and protect financial credentials.",
+    "explanation": "Verify through official channels. Never share one-time codes or rely on guaranteed-return promises.",
+    "term": "One-time code",
+    "definition": "A single-use code for access or transactions. Never share it with anyone."
+  }
+}

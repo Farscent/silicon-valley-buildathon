@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "createdAt": "2026-11-30T17:03:32.271Z",
+        "reason": "Implementation decision: self-hosted Plus Jakarta Sans is documented in DESIGN.md and verified in desktop, mobile, and offline browser checks; preserve the established interface typography."
+      }
+    ]
+  }
+}

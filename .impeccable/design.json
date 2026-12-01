@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T00:00:00+07:00",
+  "title": "Design System: FinCheck",
+  "extensions": {
+    "motion": [{ "name": "page-arrival", "value": "300ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Clip-path/opacity transition, disabled for reduced motion." }],
+    "breakpoints": [{ "name": "compact-desktop", "value": "1200px" }, { "name": "stacked-workspace", "value": "950px" }, { "name": "mobile", "value": "700px" }],
+    "shadows": [{ "name": "mobile-navigation", "value": "10px 15px 35px #173e3520", "purpose": "Separate the drawer from the workspace." }]
+  },
+  "components": [
+    { "name": "Primary action", "kind": "button", "refersTo": "button-primary", "description": "Commit an explicitly named action.", "html": "<button class=\"primary\">Simpan pengaturan</button>", "css": ".primary{font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:600;line-height:1.5;border:0;border-radius:8px;padding:13px 20px;min-height:47px;color:#fff;background:#173e35}.primary:hover{background:#285b49}.primary:focus-visible{outline:3px solid #b9753d;outline-offset:4px}.primary:disabled{opacity:.55}" },
+    { "name": "Labeled input", "kind": "input", "description": "Visible label and native input with focus outline.", "html": "<label>Nama tujuan<input placeholder=\"Laptop untuk bekerja\"></label>", "css": "label{display:flex;flex-direction:column;gap:9px;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:600;color:#29483d}input{font:inherit;font-size:16px;padding:12px 14px;border:1px solid #bdcdbf;border-radius:8px;color:#19382f;background:#fff}input:focus{outline:2px solid #39735c;outline-offset:2px}" }
+  ],
+  "narrative": {
+    "northStar": "Give each income rupiah a clear, explainable place.",
+    "overview": "Familiar navigation and forms keep the task primary. Green and peach distinguish reserves and priorities. The allocation strip is proportional to actual recorded data.",
+    "keyCharacteristics": ["Readable self-hosted typography", "Text-backed allocation colors", "Explicit empty, shortfall, and offline states"],
+    "rules": [{ "name": "Explain Every Allocation", "body": "Every colored segment accompanies an amount and category label.", "section": "colors" }],
+    "dos": ["Use integer IDR and tabular numerals", "Separate balances from allocation history", "Keep focus states visible"],
+    "donts": ["Invent account data", "Hide essential-needs shortfalls", "Suggest unverified financial performance"]
+  }
+}

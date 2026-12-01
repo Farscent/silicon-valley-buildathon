@@ -1,0 +1,136 @@
+import { formatMoney, interpolate, type Locale } from "./locale.ts";
+import idFinance from "./locales/id/finance.json";
+import enFinance from "./locales/en/finance.json";
+export function financialText(
+  key: keyof typeof idFinance,
+  locale: Locale = "id-ID",
+) {
+  return (locale === "en-US" ? enFinance : idFinance)[key];
+}
+export const MAX_MONEY = 1_000_000_000_000;
+export type Profile = {
+  name: string;
+  incomeType: "irregular" | "monthly";
+  monthlyEssentials: number;
+  emergencyMonths: number;
+  horizonDays: number;
+};
+export type Goal = {
+  id: string;
+  name: string;
+  target: number;
+  saved: number;
+  deadline: string;
+  priority: number;
+};
+export type Balances = {
+  essentials: number;
+  emergency: number;
+  flexible: number;
+};
+export type Snapshot = { profile: Profile; balances: Balances; goals: Goal[] };
+export type Allocation = {
+  essentials: number;
+  emergency: number;
+  flexible: number;
+  goals: { id: string; name: string; amount: number }[];
+  essentialNeed: number;
+  shortfall: number;
+  emergencyTarget: number;
+  starterTarget: number;
+  days: number;
+  total: number;
+};
+export const rupiah = (n: number) =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(n);
+export function money(n: number) {
+  if (!Number.isSafeInteger(n) || n < 0 || n > MAX_MONEY)
+    throw new Error("Nominal rupiah tidak valid.");
+  return n;
+}
+export function allocate(
+  state: Snapshot,
+  income: number,
+  days: number,
+): Allocation {
+  money(income);
+  money(state.profile.monthlyEssentials);
+  Object.values(state.balances).forEach(money);
+  if (!Number.isInteger(days) || days < 1 || days > 365)
+    throw new Error("Jangka waktu harus 1–365 hari.");
+  const { monthlyEssentials, emergencyMonths } = state.profile;
+  if (
+    !Number.isInteger(emergencyMonths) ||
+    emergencyMonths < 1 ||
+    emergencyMonths > 12
+  )
+    throw new Error("Target dana darurat tidak valid.");
+  const essentialNeed = Math.max(
+    0,
+    Math.ceil((monthlyEssentials * days) / 30) - state.balances.essentials,
+  );
+  let remaining = income;
+  const essentials = Math.min(remaining, essentialNeed);
+  remaining -= essentials;
+  const emergencyTarget = monthlyEssentials * emergencyMonths;
+  const starterTarget = monthlyEssentials;
+  const emergencyGap = Math.max(0, emergencyTarget - state.balances.emergency);
+  const starterGap = Math.max(0, starterTarget - state.balances.emergency);
+  // A first month's buffer precedes goals. After it, 40% of surplus grows the full reserve.
+  const emergency = Math.min(
+    remaining,
+    emergencyGap,
+    Math.max(Math.min(starterGap, remaining), Math.floor(remaining * 0.4)),
+  );
+  remaining -= emergency;
+  const goalBudget = Math.floor(remaining * 0.7);
+  let goalRemaining = goalBudget;
+  const goals = [...state.goals]
+    .sort(
+      (a, b) =>
+        a.priority - b.priority ||
+        a.deadline.localeCompare(b.deadline) ||
+        a.id.localeCompare(b.id),
+    )
+    .map((g) => {
+      money(g.target);
+      money(g.saved);
+      const amount = Math.min(goalRemaining, Math.max(0, g.target - g.saved));
+      goalRemaining -= amount;
+      return { id: g.id, name: g.name, amount };
+    });
+  const allocatedToGoals = goals.reduce((sum, g) => sum + g.amount, 0);
+  const flexible = remaining - allocatedToGoals;
+  return {
+    essentials,
+    emergency,
+    flexible,
+    goals,
+    essentialNeed,
+    shortfall: essentialNeed - essentials,
+    emergencyTarget,
+    starterTarget,
+    days,
+    total: income,
+  };
+}
+export function explain(plan: Allocation, locale: Locale = "id-ID"): string {
+  return interpolate(
+    financialText(plan.shortfall > 0 ? "shortfall" : "allocated", locale),
+    {
+      days: plan.days,
+      shortfall: formatMoney(plan.shortfall, locale),
+      essentials: formatMoney(plan.essentials, locale),
+      emergency: formatMoney(plan.emergency, locale),
+      goals: formatMoney(
+        plan.goals.reduce((sum, g) => sum + g.amount, 0),
+        locale,
+      ),
+      flexible: formatMoney(plan.flexible, locale),
+    },
+  );
+}

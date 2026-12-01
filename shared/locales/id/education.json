@@ -1,0 +1,54 @@
+{
+  "buffer": {
+    "title": "Dana darurat, mulai dari yang kecil",
+    "body": "Dana darurat adalah cadangan untuk kebutuhan mendesak, seperti biaya kesehatan atau hilangnya penghasilan. Mulai dari satu bulan kebutuhan pokok, lalu sesuaikan target dengan tanggungan dan kestabilan pendapatan. Simpan di tempat yang mudah dicairkan dan pahami risikonya. Tidak perlu memaksakan tabungan saat kebutuhan dasar belum terpenuhi.",
+    "question": "Saat kebutuhan pokok belum terpenuhi, langkah pertama adalah…",
+    "options": [
+      "Memaksakan investasi",
+      "Memprioritaskan kebutuhan pokok",
+      "Mengunci dana di aset berisiko"
+    ],
+    "objective": "Memahami fungsi dana darurat dan menentukan langkah awal yang realistis.",
+    "explanation": "Kebutuhan dasar didahulukan. Setelah terpenuhi, bangun cadangan sedikit demi sedikit tanpa mengorbankan kebutuhan wajib.",
+    "term": "Dana darurat",
+    "definition": "Cadangan yang mudah diakses untuk kebutuhan mendesak, bukan pengeluaran rutin yang sudah direncanakan."
+  },
+  "irregular": {
+    "title": "Penghasilan tak tetap, rencana tetap ada",
+    "body": "Jangan menganggap bulan terbaik sebagai penghasilan normal. Saat uang masuk, tentukan berapa hari uang itu perlu bertahan. Pisahkan kebutuhan wajib, lalu cadangan, baru tujuan dan belanja bebas. Periksa tagihan aktual: perkiraan harian tidak selalu cocok dengan tanggal jatuh tempo.",
+    "question": "Saat menerima penghasilan tidak tetap, apa yang perlu ditentukan?",
+    "options": [
+      "Berapa hari uang perlu bertahan",
+      "Besarnya penghasilan teman",
+      "Belanja sebanyak mungkin"
+    ],
+    "objective": "Menyesuaikan rencana dengan jarak antar-penghasilan dan tagihan nyata.",
+    "explanation": "Tentukan berapa lama uang perlu bertahan agar kebutuhan wajib dapat diprioritaskan untuk periode yang tepat.",
+    "term": "Periode perencanaan",
+    "definition": "Jumlah hari yang harus ditanggung oleh satu penghasilan."
+  },
+  "debt": {
+    "title": "Utang dan kewajiban keluarga",
+    "body": "Masukkan cicilan minimum, biaya tempat tinggal, makanan, transportasi, dan tanggungan keluarga dalam kebutuhan wajib. Jika tak mampu membayar, hubungi pemberi pinjaman resmi untuk mendiskusikan opsi. Hindari menutup utang dengan pinjaman mahal baru. Setelah kebutuhan dan cadangan awal aman, pertimbangkan pelunasan tambahan utang berbunga tinggi sebelum tujuan opsional.",
+    "question": "Pembayaran minimum utang sebaiknya dicatat sebagai…",
+    "options": ["Uang bebas", "Kebutuhan wajib", "Pendapatan tambahan"],
+    "objective": "Mengidentifikasi cicilan minimum dan tanggungan sebagai kebutuhan wajib.",
+    "explanation": "Cicilan minimum masuk kebutuhan wajib. Mencatatnya sebagai uang bebas akan membuat rencana kebutuhan terlalu rendah.",
+    "term": "Pembayaran minimum",
+    "definition": "Jumlah yang wajib dibayar sesuai perjanjian pinjaman; pahami bunga dan ketentuan pemberi pinjaman."
+  },
+  "safety": {
+    "title": "Jaga akun dan hindari janji untung",
+    "body": "Jangan membagikan PIN, OTP, atau kata sandi. Periksa legalitas penyedia layanan melalui kanal resmi otoritas. Janji keuntungan pasti dan tekanan untuk transfer segera adalah tanda bahaya. FinCheck tidak meminta akses bank atau memindahkan uang. Saldo di sini adalah catatan rencana, bukan saldo rekening.",
+    "question": "Apa yang aman untuk dilakukan?",
+    "options": [
+      "Membagikan OTP kepada penelepon",
+      "Memercayai janji untung pasti",
+      "Memeriksa penyedia melalui kanal resmi"
+    ],
+    "objective": "Mengenali tanda penipuan dan menjaga kredensial keuangan.",
+    "explanation": "Verifikasi melalui kanal resmi. Jangan membagikan OTP atau mempercayai janji keuntungan pasti.",
+    "term": "OTP",
+    "definition": "Kode sekali pakai untuk memverifikasi akses atau transaksi. Jangan bagikan kepada siapa pun."
+  }
+}
