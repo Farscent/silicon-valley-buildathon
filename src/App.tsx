@@ -1412,6 +1412,11 @@ function VerifiedResult({
           ))}
       </dl>
       {value.balances && <VerifiedResult value={value.balances} />}
+      {value.course?.href && (
+        <Link className="text-button below" href={value.course.href}>
+          {value.course.title}
+        </Link>
+      )}
       {value.lessons && (
         <div>
           {value.lessons.map((lesson: any) => (
@@ -1452,7 +1457,9 @@ function Copilot({
           | "localNotice"
           | "unavailableNotice"
           | "aiNotice"
-          | "productHelpNotice";
+          | "productHelpNotice"
+          | "suggestionNotice";
+        links?: { href: string; labelKey: string }[];
         plan?: Allocation;
         simulation?: Allocation;
         verified?: { tool: string; result: any };
@@ -1504,6 +1511,7 @@ function Copilot({
             </p>
             <div className="suggestions">
               {[
+                t("ui.what_should_i_do_next"),
                 t("ui.why_does_the_emergency_fund_come_first"),
                 t("ui.what_if_my_income_falls"),
                 t("ui.is_my_goal_deadline_realistic"),
@@ -1521,16 +1529,19 @@ function Copilot({
               <p className="user-message">{m.question}</p>
               <div className="assistant-message">
                 <strong>
-                  {m.noticeKey === "productHelpNotice"
-                    ? t("guide.productHelp")
-                    : m.explanationOmitted
-                      ? t("v2.verifiedResult")
-                      : m.mode === "qwen"
-                        ? t("ui.qwen_ai_assistant")
-                        : t("ui.rulesbased_explanation")}
+                  {m.noticeKey === "suggestionNotice"
+                    ? t("assistant.suggestionLabel")
+                    : m.noticeKey === "productHelpNotice"
+                      ? t("guide.productHelp")
+                      : m.explanationOmitted
+                        ? t("v2.verifiedResult")
+                        : m.mode === "qwen"
+                          ? t("ui.qwen_ai_assistant")
+                          : t("ui.rulesbased_explanation")}
                 </strong>
                 <p>
-                  {m.noticeKey === "productHelpNotice"
+                  {m.noticeKey === "productHelpNotice" ||
+                  m.noticeKey === "suggestionNotice"
                     ? m.answer
                     : m.mode === "local"
                       ? m.plan
@@ -1538,14 +1549,24 @@ function Copilot({
                         : financialText("startHere", getLocale())
                       : m.answer}
                 </p>
+                {m.links?.map((link) => (
+                  <Link
+                    key={link.href}
+                    className="text-button"
+                    href={link.href}
+                  >
+                    {t(link.labelKey)}
+                  </Link>
+                ))}
                 <small>
                   {m.explanationOmitted && t("v2.narrativeOmitted")}{" "}
                   {m.plan && t("v2.historicalPlan")}{" "}
-                  {m.noticeKey
-                    ? m.noticeKey === "productHelpNotice"
-                      ? ""
-                      : financialText(m.noticeKey, getLocale())
-                    : m.notice}
+                  {m.noticeKey === "productHelpNotice" ||
+                  m.noticeKey === "suggestionNotice"
+                    ? ""
+                    : m.noticeKey
+                      ? financialText(m.noticeKey, getLocale())
+                      : m.notice}
                 </small>
                 {m.verified && (
                   <div className="verified-result">

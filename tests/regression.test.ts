@@ -149,7 +149,14 @@ test("locale preferences, simulations and goal updates preserve financial data a
       cookie,
     );
     assert.equal(fallback.data.mode, "local");
-    assert.match(fallback.data.answer, /Start by/);
+    assert.equal(fallback.data.noticeKey, "suggestionNotice");
+    assert.match(fallback.data.answer, /Make Rp3 million last the month/);
+    assert.ok(
+      fallback.data.links.some(
+        (link: { href: string }) =>
+          link.href === "/learn/course/last-the-month",
+      ),
+    );
     const unavailable = await app.request(
       "/api/entries/interpret",
       { text: "Dapat 5 juta", consent: true },

@@ -108,6 +108,54 @@ function progressView(row: ProgressRow) {
   };
 }
 
+export function learningContext(
+  db: DatabaseSync,
+  userId: string,
+  state: State,
+) {
+  const current = today().slice(0, 7),
+    windowStart = earlierMonths(current, 3).at(-1)!;
+  const recent = cashMonths(db, userId, `${windowStart}-01`, `${current}-01`);
+  const shortfall = [...recent]
+    .reverse()
+    .find((month) => month.expenses > month.income);
+  const ownRow = db
+    .prepare(
+      `SELECT substr(transaction_date, 1, 7) AS month
+       FROM transactions
+       WHERE user_id=? AND voided=0 AND transaction_date<?
+       ORDER BY transaction_date DESC LIMIT 1`,
+    )
+    .get(userId, `${current}-01`) as { month: string } | undefined;
+  const upcoming = bills(db, userId, today(), addDays(today(), 30));
+  const completedCourses = (
+    db
+      .prepare(
+        "SELECT course_id FROM learning_progress WHERE user_id=? AND status='completed'",
+      )
+      .all(userId) as { course_id: string }[]
+  ).map((row) => row.course_id);
+  return {
+    suggestions: learningSuggestions({
+      completedLessons: state.completedLessons,
+      completedCourses,
+      recentShortfall: !!shortfall,
+      unfundedBills: upcoming.reduce((sum, bill) => sum + bill.unfunded, 0),
+      emergency: state.balances.emergency,
+      monthlyEssentials: state.profile.monthlyEssentials,
+      irregular: state.profile.incomeType === "irregular",
+      hasHistory: !!ownRow,
+    }),
+    recentShortfall: shortfall
+      ? {
+          month: shortfall.month,
+          netCashFlow: shortfall.income - shortfall.expenses,
+        }
+      : null,
+    hasHistory: !!ownRow,
+  };
+}
+
 export function installEducation(
   app: Express,
   db: DatabaseSync,
@@ -116,17 +164,7 @@ export function installEducation(
   app.get("/api/education", (req: Req, res) => {
     const state = load(req.userId!),
       locale = normalizeLocale(req.get("x-fincheck-locale")),
-      current = today().slice(0, 7),
-      windowStart = earlierMonths(current, 3).at(-1)!;
-    const recent = cashMonths(
-      db,
-      req.userId!,
-      `${windowStart}-01`,
-      `${current}-01`,
-    );
-    const shortfall = [...recent]
-      .reverse()
-      .find((month) => month.expenses > month.income);
+      context = learningContext(db, req.userId!, state);
     const ownRow = db
       .prepare(
         `SELECT substr(transaction_date, 1, 7) AS month
@@ -134,7 +172,8 @@ export function installEducation(
          WHERE user_id=? AND voided=0 AND transaction_date<?
          ORDER BY transaction_date DESC LIMIT 1`,
       )
-      .get(req.userId!, `${current}-01`) as { month: string } | undefined;
+      .get(req.userId!, `${today().slice(0, 7)}-01`) as
+      { month: string } | undefined;
     const ownTotals = ownRow
       ? cashMonths(
           db,
@@ -150,26 +189,12 @@ export function installEducation(
           expenses: ownTotals?.expenses ?? 0,
         }
       : null;
-    const upcoming = bills(db, req.userId!, today(), addDays(today(), 30));
     const progress = db
       .prepare(
         "SELECT course_id,status,current_step,practice_json,started_at,completed_at,updated_at FROM learning_progress WHERE user_id=?",
       )
       .all(req.userId!) as ProgressRow[];
-    const completedCourses = progress
-      .filter((row) => row.status === "completed")
-      .map((row) => row.course_id);
-    const hasHistory = !!ownRow;
-    const suggestions = learningSuggestions({
-      completedLessons: state.completedLessons,
-      completedCourses,
-      recentShortfall: !!shortfall,
-      unfundedBills: upcoming.reduce((sum, bill) => sum + bill.unfunded, 0),
-      emergency: state.balances.emergency,
-      monthlyEssentials: state.profile.monthlyEssentials,
-      irregular: state.profile.incomeType === "irregular",
-      hasHistory,
-    });
+    const suggestions = context.suggestions;
     const exampleRows = cashMonths(
       db,
       req.userId!,
@@ -208,12 +233,7 @@ export function installEducation(
         .map((item) => item.id),
       suggestions,
       progress: progress.map(progressView),
-      recentShortfall: shortfall
-        ? {
-            month: shortfall.month,
-            netCashFlow: shortfall.income - shortfall.expenses,
-          }
-        : null,
+      recentShortfall: context.recentShortfall,
       ownMonth: ownMonth
         ? {
             month: ownMonth.month,

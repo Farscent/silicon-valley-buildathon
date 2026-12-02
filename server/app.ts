@@ -37,7 +37,8 @@ import {
   vector,
   transactions,
 } from "./ledger.ts";
-import { productAnswer } from "./product-help.ts";
+import { productAnswer, suggestionReply } from "./product-help.ts";
+
 import {
   allocationAmounts,
   allocationDeltas,
@@ -49,7 +50,7 @@ import {
 } from "./autonomy.ts";
 import { ensureReservations, payment, planContext } from "./obligations.ts";
 import { today, validDate } from "../shared/dates.ts";
-import { installEducation } from "./education.ts";
+import { installEducation, learningContext } from "./education.ts";
 import { installV2 } from "./v2.ts";
 import { lessons } from "../shared/lessons.ts";
 import { normalizeLocale } from "../shared/locale.ts";
@@ -1159,9 +1160,32 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
         .at(-1);
       const plan = recent?.plan;
       const locale = normalizeLocale(input.locale ?? res.locals.locale);
-      const answer = productAnswer(input.question, locale);
-      if (answer) {
-        res.json({ mode: "local", answer, noticeKey: "productHelpNotice" });
+      const guide = productAnswer(input.question, locale);
+      if (guide) {
+        res.json({
+          mode: "local",
+          answer: guide,
+          noticeKey: "productHelpNotice",
+        });
+        return;
+      }
+      const learning = learningContext(db, req.userId!, state);
+      const next = suggestionReply(
+        input.question,
+        locale,
+        learning.suggestions[0],
+        {
+          hasHistory: learning.hasHistory,
+          shortfall: learning.recentShortfall,
+        },
+      );
+      if (next) {
+        res.json({
+          mode: "local",
+          answer: next.answer,
+          links: next.links,
+          noticeKey: "suggestionNotice",
+        });
         return;
       }
       const fallback = (unavailable = false) => ({

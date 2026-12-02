@@ -6,11 +6,9 @@ import { bills, planContext } from "./obligations.ts";
 import { incomeRecommendation } from "./autonomy.ts";
 import { today, addDays } from "../shared/dates.ts";
 import { MAX_MONEY } from "../shared/finance.ts";
-import {
-  getEducationCatalog,
-  educationSources,
-  recommendations,
-} from "../shared/education.ts";
+import { getEducationCatalog, educationSources } from "../shared/education.ts";
+import { COURSE_ID, courseCopy, coursePath } from "../shared/course.ts";
+import { learningContext } from "./education.ts";
 import type { Locale } from "../shared/locale.ts";
 const names = [
   "financial_summary",
@@ -177,26 +175,43 @@ export function userTools(
         newAllocationsConfirmed: false,
       };
     }
-    const suggested = recommendations(state, {
-      completed: state.completedLessons,
-    });
+    const learning = learningContext(db, userId, state);
+    const lessonIds = learning.suggestions
+      .filter((item) => !item.review && item.id !== COURSE_ID)
+      .map((item) => item.id);
+    const course = learning.suggestions.find((item) => item.id === COURSE_ID);
     return {
-      recommended: suggested,
+      recommended: lessonIds,
+      suggestions: learning.suggestions.map((item) => ({
+        id: item.id,
+        reason: item.reason,
+        review: item.review,
+      })),
+      course: course
+        ? {
+            id: COURSE_ID,
+            title: courseCopy(locale).title,
+            reason: course.reason,
+            href: coursePath(),
+            review: course.review,
+          }
+        : null,
       lessons: getEducationCatalog(locale)
-        .filter((l) => suggested.slice(0, 3).includes(l.id))
-        .map((l) => ({
-          id: l.id,
-          title: l.title,
-          body: l.body,
+        .filter((lesson) => lessonIds.slice(0, 3).includes(lesson.id))
+        .map((lesson) => ({
+          id: lesson.id,
+          title: lesson.title,
+          body: lesson.body,
           sources: educationSources
             .filter(
-              (s) =>
-                l.sources.some((id) => id === s.id) && s.status === "verified",
+              (source) =>
+                lesson.sources.some((id) => id === source.id) &&
+                source.status === "verified",
             )
-            .map((s) => ({
-              institution: s.institution,
-              title: s.title,
-              url: s.url,
+            .map((source) => ({
+              institution: source.institution,
+              title: source.title,
+              url: source.url,
             })),
         })),
     };

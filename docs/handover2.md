@@ -32,6 +32,8 @@ The local **Test** scenario has 4,593 synthetic records from December 2021 throu
 
 The Learn sprint shipped the pilot course, a library at `/learn`, course progress in `learning_progress`, and suggestions with reason codes. Practice is a labeled sandbox. It does not post a transaction or move savings, and saving a step does not bump the financial revision. `--refresh-demo` does not delete `learning_results` or `learning_progress`. API contract remains v3.
 
+The assistant sprint keeps that boundary. A "what next" question uses the same Learn suggestion and links to a real page. How-to questions for Learn, bills, and analytics are answered locally. Qwen still cannot set amounts or save a record. Hosted Qwen remains unverified.
+
 ## Priority one: Learn
 
 ### The short course is in the product

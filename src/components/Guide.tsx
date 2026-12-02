@@ -345,7 +345,16 @@ export function HelpView({
           {t("guide.restartTour")}
         </button>
       </div>
-      {["add", "edit", "plan", "goals", "assistant"].map((key) => (
+      {[
+        "add",
+        "edit",
+        "plan",
+        "goals",
+        "bills",
+        "analytics",
+        "learn",
+        "assistant",
+      ].map((key) => (
         <details key={key}>
           <summary>{t(`guide.help.${key}.title`)}</summary>
           <p>{t(`guide.help.${key}.body`)}</p>

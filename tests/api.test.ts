@@ -315,7 +315,10 @@ test("Qwen contract omits identifying fields, uses server context, and degrades 
     });
     const result = await app.request(
       "/api/copilot",
-      { question: "Apa langkah awal?", consent: true },
+      {
+        question: "Jelaskan kenapa kebutuhan pokok didahulukan.",
+        consent: true,
+      },
       a.cookie,
     );
     assert.equal(result.data.mode, "qwen");
