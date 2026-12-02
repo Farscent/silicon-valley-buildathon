@@ -2,7 +2,7 @@
 
 Handover date: **2026-12-01**. Target repository: https://github.com/Farscent/silicon-valley-buildathon. This document describes the implementation on disk and dated verification, not a claim of public deployment. Read [AGENTS.md](../AGENTS.md) before modifying the application.
 
-Start with [handover 2](handover2.md) for the latest delivered work and the Learn-first roadmap. The [product specification](PRODUCT_SPEC.md), [accounting rules](FINANCIAL_ACCOUNTING.md) and [UX implementation report](UX_IMPLEMENTATION_REPORT.md) explain current behavior. The original workflow descriptions and verification below are kept as baseline evidence.
+Start with [handover 3](handover3.md) for the Learn and assistant sprints. [Handover 2](handover2.md) is the baseline those sprints started from. The [product specification](PRODUCT_SPEC.md), [accounting rules](FINANCIAL_ACCOUNTING.md) and [UX implementation report](UX_IMPLEMENTATION_REPORT.md) explain current behavior. The original workflow descriptions and verification below are kept as baseline evidence.
 
 ## Product and feature scope
 
@@ -12,18 +12,18 @@ The application records planning funds; it does not connect to bank accounts, ho
 
 ## Architecture and ownership map
 
-| Area | Main files | Responsibility |
-|---|---|---|
-| UI | `src/App.tsx`, `src/components/` | Authentication, onboarding, dashboard, goals, forms and navigation |
-| V2 views | `TransactionsV2.tsx`, `BillsV2.tsx`, `EducationV2.tsx` | Archive/corrections, planning/bills and learning |
-| HTTP client | `src/api.ts`, `shared/api-version.ts` | JSON/status/body validation, timeouts, localized errors, API contract version 3 |
-| API and authentication | `server/app.ts`, `server/account-recovery.ts` | Sessions, authorization, validated routes, reset/verification |
-| Persistence | `server/db.ts`, `server/domain.ts`, `server/ledger.ts` | SQLite schema/migrations, atomic commands, continuous ledger and audit |
-| Deterministic finance | `shared/finance.ts`, `server/obligations.ts`, `server/v2.ts` | Allocation, obligations, protected reservations and reporting |
-| AI | `server/provider.ts`, `server/qwen.ts`, `server/ai-tools.ts` | Provider abstraction, orchestration, validation and read-only tools |
-| Education | `shared/education.ts`, `shared/locales/*/education-v2.json`, `server/education.ts` | Stable content IDs, sources, recommendations and saved quiz results |
-| Localization | `src/i18n/`, `shared/locale.ts`, `shared/locales/` | Matched ID/EN dictionaries and locale-aware IDR/dates |
-| Operations | `scripts/dev.mjs`, `server/index.ts`, `scripts/backup.ts`, `Dockerfile` | Service supervision, production serving, health and backups |
+| Area                   | Main files                                                                         | Responsibility                                                                  |
+| ---------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| UI                     | `src/App.tsx`, `src/components/`                                                   | Authentication, onboarding, dashboard, goals, forms and navigation              |
+| V2 views               | `TransactionsV2.tsx`, `BillsV2.tsx`, `EducationV2.tsx`                             | Archive/corrections, planning/bills and learning                                |
+| HTTP client            | `src/api.ts`, `shared/api-version.ts`                                              | JSON/status/body validation, timeouts, localized errors, API contract version 3 |
+| API and authentication | `server/app.ts`, `server/account-recovery.ts`                                      | Sessions, authorization, validated routes, reset/verification                   |
+| Persistence            | `server/db.ts`, `server/domain.ts`, `server/ledger.ts`                             | SQLite schema/migrations, atomic commands, continuous ledger and audit          |
+| Deterministic finance  | `shared/finance.ts`, `server/obligations.ts`, `server/v2.ts`                       | Allocation, obligations, protected reservations and reporting                   |
+| AI                     | `server/provider.ts`, `server/qwen.ts`, `server/ai-tools.ts`                       | Provider abstraction, orchestration, validation and read-only tools             |
+| Education              | `shared/education.ts`, `shared/locales/*/education-v2.json`, `server/education.ts` | Stable content IDs, sources, recommendations and saved quiz results             |
+| Localization           | `src/i18n/`, `shared/locale.ts`, `shared/locales/`                                 | Matched ID/EN dictionaries and locale-aware IDR/dates                           |
+| Operations             | `scripts/dev.mjs`, `server/index.ts`, `scripts/backup.ts`, `Dockerfile`            | Service supervision, production serving, health and backups                     |
 
 Runtime is Node 22.15+ using `node:sqlite`, Express 5 and runtime `tsx`. Frontend is React 19/Vite 6/TypeScript. There is **no Supabase integration**. Development has two supervised processes; production serves built `dist` and `/api` from one process/origin.
 
@@ -58,13 +58,13 @@ A shortfall stops optional allocations; the application does not automatically r
 
 Assume a 30-day horizon, monthly essentials IDR 1,000,000, no existing essential funds, no extra outstanding bills, emergency funds already IDR 1,000,000 toward a three-month target, and an active goal with at least IDR 840,000 remaining. For **IDR 3,000,000 received**, default allocation is:
 
-| Envelope | Added amount |
-|---|---:|
+| Envelope   |  Added amount |
+| ---------- | ------------: |
 | Essentials | IDR 1,000,000 |
-| Emergency | IDR 800,000 |
-| Goal | IDR 840,000 |
-| Flexible | IDR 360,000 |
-| Total | IDR 3,000,000 |
+| Emergency  |   IDR 800,000 |
+| Goal       |   IDR 840,000 |
+| Flexible   |   IDR 360,000 |
+| Total      | IDR 3,000,000 |
 
 These are internal reservations of the same receipt, not additional spending. If the emergency balance started at zero, the starter-buffer rule would change this result. This is an illustrative calculation, not a universal recommended budget.
 
@@ -105,15 +105,15 @@ AI-generated numerical prose is withheld conservatively rather than presented as
 
 See the [root README](../README.md) for clone/install commands. Copy `.env.example` only for a fresh checkout. Do not overwrite an existing environment or database.
 
-| Configuration | Purpose |
-|---|---|
-| `PORT`, `FRONTEND_PORT`, `HOST` | API/frontend ports and server bind host; fresh defaults 3001/5173/127.0.0.1 |
-| `DATABASE_PATH` | Persistent SQLite file, default `./data/ruang.sqlite` |
-| `QWEN_PROVIDER` | `fallback`, `ollama` or `dashscope` |
-| `QWEN_BASE_URL`, `QWEN_MODEL`, `QWEN_API_KEY` | Server-only provider settings; hosted URL/model must match the workspace |
-| `PUBLIC_ORIGIN`, `MAIL_API_KEY`, `MAIL_FROM` | Recovery/verification links and verified Resend sender |
-| `REQUIRE_EMAIL_VERIFICATION` | Enable only after real email delivery is configured |
-| `COOKIE_SECURE`, `TRUST_PROXY` | Production HTTPS/proxy controls; match the actual trusted topology |
+| Configuration                                 | Purpose                                                                     |
+| --------------------------------------------- | --------------------------------------------------------------------------- |
+| `PORT`, `FRONTEND_PORT`, `HOST`               | API/frontend ports and server bind host; fresh defaults 3001/5173/127.0.0.1 |
+| `DATABASE_PATH`                               | Persistent SQLite file, default `./data/ruang.sqlite`                       |
+| `QWEN_PROVIDER`                               | `fallback`, `ollama` or `dashscope`                                         |
+| `QWEN_BASE_URL`, `QWEN_MODEL`, `QWEN_API_KEY` | Server-only provider settings; hosted URL/model must match the workspace    |
+| `PUBLIC_ORIGIN`, `MAIL_API_KEY`, `MAIL_FROM`  | Recovery/verification links and verified Resend sender                      |
+| `REQUIRE_EMAIL_VERIFICATION`                  | Enable only after real email delivery is configured                         |
+| `COOKIE_SECURE`, `TRUST_PROXY`                | Production HTTPS/proxy controls; match the actual trusted topology          |
 
 Local Qwen requires a separately running Ollama model. Use the README's `qwen3:4b` instructions; no real API key is needed locally. Hosted DashScope requires a real workspace key, model permission and exact endpoint. No credentials belong in frontend `VITE_` variables.
 

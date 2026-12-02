@@ -1,6 +1,6 @@
 # FinCheck engineering handover 2
 
-**Snapshot: 1 December 2026.** Start here for what shipped after the original [engineering handover](HANDOVER.md) and what to build next. The repository is [Farscent/silicon-valley-buildathon](https://github.com/Farscent/silicon-valley-buildathon). Read [AGENTS.md](../AGENTS.md) before making changes.
+**Snapshot: 1 December 2026.** This file is the baseline before the Learn and assistant sprints. Start with [handover 3](handover3.md) for those two sprints and the next work. The repository is [Farscent/silicon-valley-buildathon](https://github.com/Farscent/silicon-valley-buildathon). Read [AGENTS.md](../AGENTS.md) before making changes.
 
 ## Product direction
 
