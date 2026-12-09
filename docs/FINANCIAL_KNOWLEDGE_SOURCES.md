@@ -21,7 +21,7 @@ A = practical education, B = consumer safety, C = research or curriculum design.
 | `wb-findex-report-2025` · World Bank   | The Global Findex Database 2025: Connectivity and Financial Inclusion in the Digital Economy, 2025, English, DOI 10.1596/978-1-4648-2204-9 | **Verified official report page**, summary and 2024 data collection. Linked official full text download and DOI failed to open in this environment. Dataset/report summaries give slightly different global count roundings. Confirm exact analytic denominators from the relevant table before use                    | World Bank publisher preview indicates CC BY 3.0 IGO. Direct official copyright page and third-party exceptions still need clearance. Priority 3, C     | [Report](https://www.worldbank.org/en/publication/globalfindex/report) · [Report DOI](https://doi.org/10.1596/978-1-4648-2204-9)                                                                                                                                                                                                                                                   |
 | `wb-findex-id-2024` · World Bank       | Indonesia Global Findex 2025 catalog, English, 2024 fieldwork and 2025 release, anonymized edition version dated 24 Sep 2025               | **Verified catalog and download page**, individual-level unit and national coverage. Research on resilience/preparedness, banking, savings, borrowing and digital access                                                                                                                                               | Catalog distribution terms apply. No raw microdata in copilot corpus; use approved aggregate citations. Priority 3, C                                   | [Indonesia metadata](https://microdata.worldbank.org/catalog/7917) · [Download data](https://www.worldbank.org/en/publication/globalfindex/download-data)                                                                                                                                                                                                                          |
 | `lps-deposit-safety` · LPS             | Deposit insurance consumer guidance and current rules, latest operative versions pending, Indonesian                                       | **Pending**. Official FAQ/direct documents were inaccessible to audit tool. An official regulatory PDF candidate is PLPS 4/2024. Historical 2005 regulation and archived announcements cannot establish current eligibility. Review coverage, conditions, limits and product/savings selection only after confirmation | No indexing. Rights and effective/supersession/expiry dates pending. B; block time-sensitive rates until date-bounded official evidence can be verified | [LPS](https://lps.go.id/) · [Official regulatory candidate](https://jdih.lps.go.id/konten/unggahan/2025/01/PLPS-4-2024.pdf)                                                                                                                                                                                                                                                        |
-| `lesson-sources-v2` · multiple         | Current FinCheck lesson references                                                                                                         | Prior repository verification for the World Bank capability page, BI inflation page and OJK Satgas PASTI 2024 release. OJK household for mothers and the pocketbook remain pending in the repo. These are distinct from the requested family planning title                                                            | Retain editorial scope and stable learning IDs. Review direct evidence and rights before index ingestion                                                | [Current lesson registry](FINANCIAL_EDUCATION_SOURCES.md)                                                                                                                                                                                                                                                                                                                          |
+| `lesson-sources-v2` · multiple         | Current FinCheck lesson references                                                                                                         | Prior repository verification for the World Bank capability page, BI inflation page and OJK Satgas PASTI 2024 release. OJK household for mothers and the pocketbook remain pending in the repo. These are distinct from the requested family planning title                                                            | Retain editorial scope and stable learning IDs. Review direct evidence and rights before index ingestion                                                | [Lesson reference register](#lesson-reference-register)                                                                                                                                                                                                                                                                                                                            |
 
 For first release, pair OJK Book 9 liquidity and planning summaries with BI Budgeting practical education summaries if the editor approves intended use. Extend to transactions and financial safety after verifying direct anchors and permissions. Review interest, debt trade-offs, irregular-income guidance, deposit insurance freshness and realistic low-income examples as coverage gaps. Treat historical tax/regulatory details as dated. Do not infer allocation percentages from national surveys or competency frameworks.
 
@@ -49,18 +49,72 @@ Four new passages bring the public corpus to 26 bilingual explanations and 52 lo
 
 The original bilingual notes now cover the book's personal-finance material by section. Page numbers below refer to the printed pages in the 2019 revision. [OJK Book 9 contents](https://sikapiuangmu.ojk.go.id/FrontEnd/LiterasiPerguruanTinggi/assets/pdf/Buku%209%20-%20Perencanaan%20Keuangan.pdf#page=9)
 
-| Pages | Coverage in FinCheck |
-| --- | --- |
-| 14–23 | Why to plan, prioritizing needs and distinguishing optional spending |
-| 24–30 | Planning process, goals, time horizons and projecting costs such as education |
-| 31–35 | Recording cash flow, personal balance sheets, net worth, emergency liquidity and debt-payment ratios |
+| Pages | Coverage in FinCheck                                                                                             |
+| ----- | ---------------------------------------------------------------------------------------------------------------- |
+| 14–23 | Why to plan, prioritizing needs and distinguishing optional spending                                             |
+| 24–30 | Planning process, goals, time horizons and projecting costs such as education                                    |
+| 31–35 | Recording cash flow, personal balance sheets, net worth, emergency liquidity and debt-payment ratios             |
 | 36–45 | Risk capacity and time horizon, savings and deposits, investment scams, shares, bonds, funds and diversification |
-| 46–49 | Financial risks, insurance, premiums and periodic plan review |
-| 50–55 | Evaluating digital planning tools and working with a financial planner |
-| 56–57 | Original practice exercises based on the book's educational objectives |
+| 46–49 | Financial risks, insurance, premiums and periodic plan review                                                    |
+| 50–55 | Evaluating digital planning tools and working with a financial planner                                           |
+| 56–57 | Original practice exercises based on the book's educational objectives                                           |
 
 The book names retirement, tax and inheritance as wider planning areas on p. 25. Detailed answers on those areas require separate sources. The index uses timeless concepts from the book's worked examples without reusing their tables, illustrations, wording, market rates or regulatory details. Book 9's foreword confirms free public access. Permission for full-text indexing and redisplay remains unverified. [OJK Book 9 foreword](https://sikapiuangmu.ojk.go.id/FrontEnd/LiterasiPerguruanTinggi/assets/pdf/Buku%209%20-%20Perencanaan%20Keuangan.pdf#page=5) · [Book 9 notes](../server/copilot/ojk-book9.ts)
 
 The Assistant also links original explanations of part-time job deposit scams and inflation to official OJK and Bank Indonesia material. These sources explain warning signs and price changes. FinCheck does not use them to verify a specific job offer or report a live inflation rate. [Satgas PASTI release](https://ojk.go.id/id/berita-dan-kegiatan/info-terkini/Pages/Satgas-PASTI-Blokir-311-Pinjol-Ilegal-dan-Pinpri.aspx) · [Bank Indonesia inflation definition](https://www.bi.go.id/id/fungsi-utama/moneter/inflasi/default.aspx)
 
 The current corpus is a versioned index of original FinCheck explanations and source pointers in [knowledge.ts](../server/copilot/knowledge.ts). It includes no OJK or BI publication text, tables or images. Book 9 anchors cover needs and wants (printed pp. 19–22), liquidity (pp. 34–35) and setting aside money for goals (p. 39). The irregular-income explanation is labeled as a FinCheck application of cash-flow and liquidity concepts. The corpus hash covers the shipped content. External publisher files remain outside the application and require a separate rights and editorial review before indexing. Related lesson links keep existing lesson IDs.
+
+## Lesson reference register
+
+### wb-capability
+
+- Institution: World Bank
+- Title: Financial Capability
+- Direct URL: https://responsiblefinance.worldbank.org/en/responsible-finance/financial-capability
+- Publication: Undated
+- Accessed: 2026-12-01
+- Status and scope: Verified: page opened and definition, socioeconomic qualifications and evidence limitations inspected. General educational framework only; FinCheck examples are original.
+- Lesson IDs: cashflow, needs, buffer, irregular, bills, goals, growth, debt
+
+### bi-inflation
+
+- Institution: Bank Indonesia
+- Title: Inflasi
+- Direct URL: https://www.bi.go.id/id/fungsi-utama/moneter/inflasi/default.aspx
+- Publication: Undated
+- Accessed: 2026-12-01
+- Status and scope: Verified: inflation definition and purchasing-power discussion inspected. Illustrative rates are not current official rates.
+- Lesson IDs: inflation
+
+### ojk-2l
+
+- Institution: OJK / Satgas PASTI
+- Title: Satgas PASTI Blokir 311 Pinjol Ilegal dan Pinpri
+- Direct URL: https://ojk.go.id/id/berita-dan-kegiatan/info-terkini/Pages/Satgas-PASTI-Blokir-311-Pinjol-Ilegal-dan-Pinpri.aspx
+- Publication: 2024-02-13
+- Accessed: 2026-12-01
+- Status and scope: Verified: publication date, task/deposit scam description, and Legal/Logical checks inspected.
+- Lesson IDs: safety
+
+### ojk-household
+
+- Institution: OJK
+- Title: Perencanaan Keuangan Ibu Rumah Tangga
+- Direct URL: https://sikapiuangmu.ojk.go.id/FrontEnd/images/FileDownload/17_Combined%20Buku%20Perencanaan%20IRT.pdf
+- Publication: Unknown; not verified
+- Accessed: 2026-12-01
+- Status and scope: Pending: retrieval returned HTTP 403. Not cited as verified evidence.
+- Lesson IDs: cashflow, needs, buffer, irregular, bills, goals
+
+### ojk-pocket
+
+- Institution: OJK
+- Title: Buku Saku OJK
+- Direct URL: https://www.ojk.go.id/Files/box/BukuSakuOJK.pdf
+- Publication: Unknown; not verified
+- Accessed: 2026-12-01
+- Status and scope: Pending: retrieval exceeded tool document-size limit. Not cited as verified evidence.
+- Lesson IDs: growth, debt
+
+Keep the status, scope, and IDs in sync with [the lesson catalog](../shared/education.ts) and both locale resources. Review the direct source before approving any pending reference.

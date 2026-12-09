@@ -1,11 +1,13 @@
 # FinCheck — Adaptive Financial Copilot
 
 ## Vision
+
 “Turn every income event into an adaptive financial plan: cover essentials first, build resilience second, then fund the goals that matter.”
 
 Help everyday Indonesians translate financial access into decisions, emergency preparedness, and sustainable habits. This is a planning tool, not a wallet, bank, investment broker, or substitute for adequate income.
 
 ## Five questions
+
 1. Can I afford essential expenses?
 2. How much should I reserve for emergencies?
 3. How much can I allocate to financial goals?
@@ -13,6 +15,7 @@ Help everyday Indonesians translate financial access into decisions, emergency p
 5. Why does this decision fit my situation?
 
 ## Scope and acceptance criteria
+
 - Email/password registration and login, logout, session expiry, isolated persistent financial records.
 - Onboarding is optional and replayable. It asks only for known starting funds, income frequency and estimated essentials; it includes optional goal ideas, an illustrative split and a first-action shortcut. Completion is saved. A dismissible seven-feature tour and Help are available in both languages.
 - Home and Transactions share Add transaction. Record a category, amount and actual Jakarta date with an optional note. Ordinary expenses save in one action; income includes a preview that can be accepted, customized or left unallocated. One confirmation writes the income and split atomically.
@@ -28,12 +31,15 @@ Help everyday Indonesians translate financial access into decisions, emergency p
 - Installable manifest and icons; public app shell available offline after a visit. Offline writes and AI calls are disabled; sensitive responses are never cached by the service worker.
 
 ## Non-goals
+
 Payments, bank aggregation, credit scoring, regulated individualized investment advice, fabricated impact metrics, and automatic financial transactions.
 
 ## Important assumptions
-The supplied prompt contains sections 1–3, with no later technical stack or phase definitions. Implementation phases are defined in IMPLEMENTATION_PLAN.md. App name, precise allocation policy, and visual design are implementation choices, not externally validated research findings. Financial records are manual planning envelopes and must be reconciled with real balances by the user.
+
+Financial records are entered by users and must be reconciled against their actual accounts. See the [source registry](FINANCIAL_KNOWLEDGE_SOURCES.md) for research context.
 
 ## Validation
+
 Engine tests cover conservation, low/no income, existing reserves, goals, irregular horizons, and rounding. API tests cover authentication, ownership, validation, idempotency, atomicity, and persisted history. Browser verification covers registration/onboarding, income preview and confirmation, goals, learning, settings, offline behavior, and mobile layout. Live Qwen verification requires a user-supplied credential.
 
 ## FinCheck bilingual release
@@ -43,7 +49,8 @@ FinCheck means Financial Check. Taglines: “Kelola keuanganmu. Siapkan masa dep
 Read-only what-if simulations and contextual lesson selection are available. Users record transactions through the existing manual form. Recognized questions about using FinCheck use the same localized guidance as Help.
 
 ## V2 implemented scope
-Continuous month/year history and atomic edits; recurring bills with reservations and linked payments; current and income-event planning; ten bilingual lessons in four learning paths; Ask FinCheck with deterministic read-only queries; optional account recovery and deployment/backup assets. See [accounting rules](FINANCIAL_ACCOUNTING.md), [UX audit](UX_AUDIT.md) and [implementation report](UX_IMPLEMENTATION_REPORT.md) for rules and evidence.
+
+Continuous month/year history and atomic edits; recurring bills with reservations and linked payments; current and income-event planning; ten bilingual lessons in four learning paths; Ask FinCheck with deterministic read-only queries; optional account recovery and deployment/backup assets. See [accounting rules](FINANCIAL_ACCOUNTING.md), [QA guide](QA.md) for rules and evidence.
 
 ## Source-linked Assistant
 
