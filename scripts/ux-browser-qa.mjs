@@ -12,7 +12,9 @@ assert.ok(
 );
 const output = process.env.QA_OUTPUT ?? "output/playwright";
 await mkdir(output, { recursive: true });
-const browser = await chromium.launch();
+const browser = await chromium.launch({
+  channel: process.env.QA_BROWSER_CHANNEL,
+});
 try {
   for (const [language, width] of [
     ["en", 1440],
@@ -25,6 +27,10 @@ try {
       ),
     );
     const T = (key, name) => strings[key]?.replace("{{name}}", name ?? "");
+    const groupAmount = (value) =>
+      new Intl.NumberFormat(language === "en" ? "en-US" : "id-ID").format(
+        value,
+      );
     const context = await browser.newContext({
       viewport: { width, height: 940 },
       reducedMotion: "reduce",
@@ -119,7 +125,7 @@ try {
       await chooseLanguage("English", formPage);
       assert.equal(
         await field("v2.estimatedEssentials").inputValue(),
-        "100000",
+        "100,000",
       );
       await button("guide.next", formPage).click();
       await button("guide.next", formPage).click();
@@ -135,33 +141,66 @@ try {
     );
     await nav("ui.home");
     assert.equal((await state()).onboarded, true);
+    await nav("ui.financial_plan");
+    await button("ux.adjustAllocation").click();
+    const emptyAllocation = formPage
+      .locator(".ux-inline-field")
+      .filter({ hasText: T("v2.emergency") })
+      .getByRole("textbox");
+    assert.equal(await emptyAllocation.inputValue(), "");
+    await emptyAllocation.pressSequentially("40000");
+    assert.equal(await emptyAllocation.inputValue(), groupAmount(40000));
+    await emptyAllocation.fill("");
+    assert.equal(await emptyAllocation.inputValue(), "");
+    await page.goBack();
+    await nav("ui.home");
     await button("ux.addTransaction").click();
     await page.waitForURL(/\/transactions\/new/);
     await button("ui.income", formPage).click();
-    await field("v2.amount").fill("800000");
+    await field("v2.amount").pressSequentially("800000");
+    assert.equal(await field("v2.amount").inputValue(), groupAmount(800000));
+    if (language === "en") {
+      await chooseLanguage("Bahasa Indonesia");
+      assert.equal(
+        await formPage
+          .getByLabel("Nominal (rupiah)", { exact: true })
+          .inputValue(),
+        "800.000",
+      );
+      await chooseLanguage("English");
+      assert.equal(await field("v2.amount").inputValue(), "800,000");
+    }
     await field("v2.optionalDescription").fill("First receipt");
     await button("ux.previewAllocation", formPage).click();
     await button("ux.customize", formPage).click();
     const essentials = formPage
       .locator(".ux-inline-field")
       .filter({ hasText: T("v2.essentials") })
-      .getByRole("spinbutton");
+      .getByRole("textbox");
     const flexible = formPage
       .locator(".ux-inline-field")
       .filter({ hasText: T("v2.flexible") })
-      .getByRole("spinbutton");
+      .getByRole("textbox");
     const emergency = formPage
       .locator(".ux-inline-field")
       .filter({ hasText: T("v2.emergency") })
-      .getByRole("spinbutton");
+      .getByRole("textbox");
     await essentials.fill("200000");
     await emergency.fill("100000");
     await flexible.fill("200000");
+    assert.equal(await flexible.inputValue(), groupAmount(200000));
     await button("ux.saveTransaction", formPage).click();
     await formPage.waitFor({ state: "hidden" });
     assert.equal((await state()).balances.unallocated, 300000);
     await button("ux.addTransaction").click();
-    await field("v2.amount").fill("25000");
+    await field("v2.amount").fill("25.000");
+    assert.equal(await field("v2.amount").inputValue(), groupAmount(25000));
+    await field("v2.amount").press("Home");
+    await field("v2.amount").press("ArrowRight");
+    await field("v2.amount").press("9");
+    assert.equal(await field("v2.amount").inputValue(), groupAmount(295000));
+    await field("v2.amount").press("Backspace");
+    assert.equal(await field("v2.amount").inputValue(), groupAmount(25000));
     await field("v2.optionalDescription").fill("Lunch at the market");
     await button("ux.saveTransaction", formPage).click();
     await formPage.waitFor({ state: "hidden" }); // No second confirmation for routine spending.
@@ -171,7 +210,7 @@ try {
     await menuItem("ux.edit").click();
     await page.waitForURL(/\/transactions\/.+\/edit/);
     await page.reload();
-    assert.equal(await field("v2.amount").inputValue(), "25000");
+    assert.equal(await field("v2.amount").inputValue(), groupAmount(25000));
     const original = await field("v2.date").inputValue();
     const start = new Date(original.slice(0, 7) + "-01T00:00:00Z");
     start.setUTCDate(0);
@@ -200,7 +239,7 @@ try {
     await formPage
       .locator(".ux-inline-field")
       .filter({ hasText: T("v2.emergency") })
-      .getByRole("spinbutton")
+      .getByRole("textbox")
       .fill("50000");
     await formPage
       .getByText(T("ux.emergencyWarning"), { exact: true })
@@ -216,6 +255,10 @@ try {
     await button("ux.addGoal").click();
     await field("v2.goalName").fill("Study fees");
     await field("v2.goalTarget").fill("400000");
+    assert.equal(
+      await field("v2.goalTarget").inputValue(),
+      groupAmount(400000),
+    );
     await button("ui.save_goal", formPage).click();
     await heading("ui.financial_goals").waitFor();
     await button("ux.addSavings").click();
@@ -261,7 +304,7 @@ try {
       .getByText(T("ux.allocationExplain"), { exact: true })
       .waitFor();
     await button("ux.cancel", allocationDialog).click();
-    assert.equal(await field("v2.amount").inputValue(), "900000");
+    assert.equal(await field("v2.amount").inputValue(), groupAmount(900000));
     await formPage
       .getByRole("checkbox", { name: T("ux.acceptImpact") })
       .check();
@@ -347,7 +390,7 @@ try {
       await page.locator(".natural-entry input[type=checkbox]").check();
       await button("entry.interpret").click();
       await button("entry.review").click();
-      assert.equal(await field("v2.amount").inputValue(), "50000");
+      assert.equal(await field("v2.amount").inputValue(), groupAmount(50000));
       assert.equal(
         (await state()).revision,
         before.revision,

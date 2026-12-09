@@ -9,7 +9,7 @@ Before changing the product, run and inspect the existing MVP with a disposable 
 - One Add transaction flow, dated monthly history, and direct Edit/Delete actions. Hide filters and manual internal transfer controls from primary workflows. Show extra review only for consequential changes.
 - Recommend allocations; do not enforce the recommended split. Users can customize, leave funds unallocated, edit and manage goals, and explicitly approve using protected savings. Record actual overspending with a disclosed uncovered amount rather than inventing funding.
 - Goal deletion releases its balance to unallocated funds and preserves historical records. Archiving keeps savings reserved. Walkthroughs and skippable onboarding are replayable without resetting financial or learning data.
-- Prefer plain bilingual terms, accessible dialogs and immediate balance refresh. Preserve curated, sourced lessons and optional Qwen, including accurate product guidance.
+- Prefer plain bilingual terms, accessible dialogs and immediate balance refresh. Preserve curated, sourced lessons, including accurate product guidance.
 
 ## Architecture
 - React and TypeScript frontend; Express API; SQLite on the server. Keep financial calculations pure and shared in `shared/finance.ts`.
@@ -22,15 +22,15 @@ Before changing the product, run and inspect the existing MVP with a disposable 
 - Secrets remain on the server and out of source control, logs, responses, and service-worker caches.
 - Hash passwords with scrypt and unique salts. Use random expiring HttpOnly sessions. Reject cross-origin writes. Validate every write and rate-limit authentication and AI calls.
 - Cache only public application assets. Never cache API responses, authentication, or private financial information in the service worker.
-- Qwen explains a server-calculated plan; it never determines amounts or moves money. Send financial context only after explicit in-app disclosure and consent. No bank integrations or transactions.
-- Do not fabricate a working AI connection, live provider verification, research verification, user data, or test results.
+- No LLM runtime dependency. Ask FinCheck uses session-scoped records with per-question consent, verified public sources and deterministic finance. It has no write path. No bank integrations or transactions.
+- Keep public demos bounded and isolated from private databases. Review hosting, recovery and operational controls before opening public registration.
 
 ## Product and coding conventions
 - The product brand is **FinCheck (Financial Check)**. All new user-facing features must support `id-ID` and `en-US`; Indonesian remains the default. Use plain, supportive language without shaming or investment guarantees.
 - Every translation key and interpolation variable must exist in both dictionaries. Use `src/i18n` for UI copy and shared locale resources for financial explanations and education. Never scatter language branches through components.
 - Money, category IDs, lesson IDs, quiz answer indices, financial calculations, and simulations remain language-independent. IDR stays IDR in both locales. Never store formatted money or translated category labels.
 - All JSON endpoints use `{success:true,data}` or `{success:false,error:{code,message,requestId}}`, proper HTTP status and JSON Content-Type. Centralize client decoding; never replace invalid responses with empty objects or invented data. A 204 response must not be parsed.
-- Qwen receives the selected response language, respects explicit user language requests, and only has allowlisted read-only simulation tools. AI drafts require user review and confirmation through existing deterministic mutation endpoints.
+- Keep the assistant fully bilingual. Use validated dates, exact integer rupiah and localized response construction. Require separate review and confirmation through financial mutation endpoints.
 - Preserve `data/ruang.sqlite` and `ruang_session` as compatibility identifiers. Language preferences belong to the separate preferences table and must not increment financial revisions or reset progress.
 - Support irregular income and constrained households. Display essential shortfalls, goal feasibility, and assumptions.
 - New accounts start empty. Any illustrative scenario must be labeled and kept out of real account history.
@@ -45,13 +45,13 @@ Preserve the distinction between accounts and people, deposits and wealth, surve
 ## Commands
 `npm install`, `npm run dev`, `npm test`, `npm run typecheck`, `npm run build`, `npm start`.
 
-## V2 ledger, education and providers
+## V2 ledger, education and financial queries
 - Financial operations must reconcile the continuous ledger with materialized envelopes before and after a command. Monthly views never reset anything. Separate actual date from creation/update timestamps; use Jakarta explicitly.
 - Preserve historical snapshots and audit before/after corrections. Preview without mutation, confirm against revisions, reject invalid changes, and never silently move protected funds. Record any balancing adjustment as zero-sum internal activity.
 - Bills have separate funding and payment status. Reservations are a subset of essentials; linked payments reduce outstanding obligations once. Recurrence retains original anchors and stable instance IDs.
 - Keep lesson/question IDs and quiz meaning across locales. Expand `shared/education.ts` and both education-v2 catalogs; keep legacy exports/API IDs compatible. Reference verification requires opening and inspecting the direct source; pending is never verified.
-- Numeric shorthand extraction must be validated against input evidence. No model-generated balance or amount becomes authoritative. All providers use one orchestration layer; bounded, read-only tool execution derives identity from the session.
-- Never call paid inference in normal tests. Live evaluation is opt-in, synthetic, bounded and reports failures and measured usage honestly. Do not download models automatically.
+- Numeric shorthand extraction must be validated against input evidence. No model-generated balance or amount becomes authoritative. Ask FinCheck uses bounded, read-only queries scoped by the current session.
+- Evaluation must use synthetic accounts, preserve known failures and report measured results honestly.
 - Back up existing persistent databases before a new migration. Restore tests use disposable paths only. Keep public deployment single-origin and persistent; do not claim external operations are live without evidence.
 
 - Breaking API changes must update the shared API contract version. Keep public recovery availability before session enforcement, never expose reset tokens through an unauthenticated HTTP endpoint, and supervise development API reloads without orphaning backend processes. Local recovery links are filesystem-admin operations only.

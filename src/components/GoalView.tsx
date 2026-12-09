@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import type { Goal } from "../../shared/finance";
+import { goalFundingPace, type Goal } from "../../shared/finance";
 import { today } from "../../shared/dates";
 import { formatDate } from "../../shared/locale";
 import { t, getLocale } from "../i18n";
@@ -62,15 +62,14 @@ export function GoalView({
           : setSelected({ mode, goal: g }),
       danger,
     });
-    const remainingMonths = Math.max(
-      1,
-      (Date.parse(g.deadline) - Date.parse(today())) / (30 * 86_400_000),
-    );
-    const needed = Math.ceil((g.target - g.saved) / remainingMonths);
     const last = state.latestGoalPace;
-    const pace = last
-      ? Math.floor(((last.amounts[`goal:${g.id}`] ?? 0) / last.days) * 30)
-      : 0;
+    const { needed, planned: pace } = goalFundingPace(
+      g,
+      today(),
+      last
+        ? { days: last.days, amount: last.amounts[`goal:${g.id}`] ?? 0 }
+        : undefined,
+    );
     return (
       <article className="panel ux-goal" key={g.id}>
         <div className="ux-row">
@@ -116,14 +115,13 @@ export function GoalView({
             {t("ux.goalDue", { date: formatDate(g.deadline, getLocale()) })}
           </p>
         )}
-        {g.deadline >= today() &&
-          g.saved < g.target &&
+        {needed !== null &&
           g.status !== "archived" &&
           g.status !== "completed" && (
             <details className="fine">
               <summary>{t("ux.goalEstimate")}</summary>
               <p>{t("goals.need", { amount: money(needed) })}</p>
-              {last && (
+              {pace !== null && (
                 <p>
                   {t("goals.pace", {
                     amount: money(pace),

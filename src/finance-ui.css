@@ -528,6 +528,9 @@
 .finance-assistant-tile button {
   margin-top: auto;
 }
+.finance-quick-assistant {
+  display: none;
+}
 
 .finance-search-trigger {
   min-width: 190px;
@@ -1034,6 +1037,10 @@
   }
 }
 @media (max-width: 640px) {
+  .finance-quick-assistant {
+    display: inline-block;
+    margin-inline-start: 12px;
+  }
   .finance-summary-grid,
   .finance-main-grid,
   .studio-home-support {

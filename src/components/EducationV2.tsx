@@ -8,6 +8,7 @@ import {
 } from "../../shared/education";
 import { VError, code, money } from "./TransactionsV2";
 import { Link } from "../routes";
+import { Amount, readAmount } from "./Amount";
 export function EducationV2({
   completedLessons,
   refresh,
@@ -247,8 +248,10 @@ function Exercise({ kind }: { kind: string }) {
       setResult(
         educationCalculation(
           kind,
-          Number(f.get("base")),
-          Number(f.get("factor")),
+          readAmount(f.get("base")),
+          kind === "budget"
+            ? readAmount(f.get("factor"))
+            : Number(f.get("factor")),
         ),
       );
       setError("");
@@ -264,37 +267,27 @@ function Exercise({ kind }: { kind: string }) {
         <div className="form-grid">
           <label className="field">
             <span>{t("edu.base")}</span>
-            <input
-              name="base"
-              type="number"
-              min="0"
-              max="1000000000000"
-              step="1"
-              defaultValue="1000000"
-              required
-            />
+            <Amount name="base" min={0} defaultValue={1_000_000} required />
           </label>
           <label className="field">
             <span>
               {t(kind === "budget" ? "edu.expenseInput" : "edu.factor")}
             </span>
-            <input
-              name="factor"
-              type="number"
-              min={kind === "budget" ? 0 : 1}
-              max={kind === "budget" ? 1000000000000 : 120}
-              step="1"
-              defaultValue={
-                kind === "budget"
-                  ? 800000
-                  : kind === "growth"
-                    ? 2
-                    : kind === "inflation"
-                      ? 5
-                      : 3
-              }
-              required
-            />
+            {kind === "budget" ? (
+              <Amount name="factor" min={0} defaultValue={800_000} required />
+            ) : (
+              <input
+                name="factor"
+                type="number"
+                min={1}
+                max={120}
+                step="1"
+                defaultValue={
+                  kind === "growth" ? 2 : kind === "inflation" ? 5 : 3
+                }
+                required
+              />
+            )}
           </label>
         </div>
         <button className="button secondary">{t("edu.calculate")}</button>

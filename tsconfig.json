@@ -20,6 +20,8 @@
     "shared",
     "tests",
     "scripts/seed-student.ts",
+    "scripts/evaluate-knowledge.ts",
+    "scripts/knowledge-vectors.ts",
     "vite.config.ts"
   ]
 }

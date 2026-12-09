@@ -19,7 +19,7 @@ import {
   type SandboxResult,
   type Suggestion,
 } from "../../shared/course";
-import { VError, code, money } from "./UX";
+import { Amount, VError, code, money } from "./UX";
 
 type Progress = {
   courseId: string;
@@ -522,11 +522,11 @@ function Practice({
         >
           <label className="field">
             <span>{t("edu.cutAmount")}</span>
-            <input
-              name="cut"
-              inputMode="numeric"
+            <Amount
               value={cut}
-              onChange={(event) => setCut(event.target.value)}
+              onChange={setCut}
+              min={0}
+              max={own.expenses}
               required
             />
           </label>

@@ -18,17 +18,9 @@ test("product help names real pages and leaves unknown how-to questions unanswer
 });
 
 test("a next-step question uses the Learn suggestion and does not call a provider or move money", async () => {
-  let called = false;
   const db = openDb(":memory:"),
     app = createApp(db, {
       publicOrigin: "http://127.0.0.1",
-      qwenKey: "fake-test-key",
-      providerFetch: (async () => {
-        called = true;
-        return Response.json({
-          choices: [{ message: { content: "should not be used" } }],
-        });
-      }) as typeof fetch,
     }).listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => app.on("listening", resolve));
   const base = `http://127.0.0.1:${(app.address() as { port: number }).port}/api`;
@@ -65,7 +57,6 @@ test("a next-step question uses the Learn suggestion and does not call a provide
     assert.equal(next.noticeKey, "suggestionNotice");
     assert.match(next.answer, /Make Rp3 million last the month/);
     assert.match(next.answer, /labeled example/);
-    assert.equal(called, false);
     assert.deepEqual(
       next.links.map((link: { href: string }) => link.href),
       [
@@ -112,7 +103,6 @@ test("a next-step question uses the Learn suggestion and does not call a provide
     assert.equal(tight.noticeKey, "suggestionNotice");
     assert.match(tight.answer, /spent more than it received/);
     assert.match(tight.answer, new RegExp(month));
-    assert.equal(called, false);
     assert.equal((await request("/state")).data.revision, before.revision);
   } finally {
     await new Promise<void>((resolve) => app.close(() => resolve()));

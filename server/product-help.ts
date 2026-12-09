@@ -83,7 +83,7 @@ export function suggestionReply(
   return { answer, links, suggestionId: suggestion.id };
 }
 
-function replyLocale(question: string, locale: Locale): Locale {
+export function replyLocale(question: string, locale: Locale): Locale {
   if (
     /reply in english|answer in english|jawab (dalam )?bahasa inggris/i.test(
       question,
@@ -111,7 +111,8 @@ function helpTopic(question: string) {
     )
   )
     return "plan";
-  if (/\b(assistant|qwen|asisten)\b/i.test(question)) return "assistant";
+  if (/\b(ask fincheck|tanya fincheck|assistant|asisten)\b/i.test(question))
+    return "assistant";
   if (
     /\b(transaction|transactions|transaksi|income|expense|pemasukan|pengeluaran)\b/i.test(
       question,

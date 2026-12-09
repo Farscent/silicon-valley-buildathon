@@ -6,10 +6,11 @@ import {
   Plus,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
+  MessageCircle,
   Wallet,
 } from "lucide-react";
 import { api } from "../api";
+import type { FinancialInsight } from "../../shared/insights";
 import { t, getLocale } from "../i18n";
 import { formatDate } from "../../shared/locale";
 import { today } from "../../shared/dates";
@@ -143,7 +144,6 @@ export function HomeView({
   onGoals,
   onLearn,
   onAssistant,
-  aiAvailable,
 }: {
   state: LiveState;
   offline: boolean;
@@ -153,10 +153,23 @@ export function HomeView({
   onGoals: () => void;
   onLearn: (id: string) => void;
   onAssistant: () => void;
-  aiAvailable: boolean;
 }) {
   const { data, error } = useAllocation(state);
   const cash = useCashFlow(state.revision);
+  const [insights, setInsights] = useState<FinancialInsight[]>([]);
+  useEffect(() => {
+    let current = true;
+    api<FinancialInsight[]>("/insights")
+      .then((result) => {
+        if (current) setInsights(result);
+      })
+      .catch(() => {
+        if (current) setInsights([]);
+      });
+    return () => {
+      current = false;
+    };
+  }, [state.revision]);
   const currentMonth = cash.data?.months.find(
     (row) => row.month === today().slice(0, 7),
   );
@@ -193,25 +206,30 @@ export function HomeView({
             <Plus size={18} />
             {t("ux.addTransaction")}
           </Button>
+          <button
+            className="text-button finance-quick-assistant"
+            onClick={onAssistant}
+          >
+            {t("ui.ai_assistant")}
+          </button>
         </section>
         <Card className="finance-card finance-kpis">
           <div className="ux-row">
             <h2>{t("fin.moneySummary")}</h2>
-            <span className="finance-period-tag">{t("studio.thisMonth")}</span>
           </div>
           <div className="finance-kpi-grid">
             <div>
               <span className="finance-metric-icon">
                 <ArrowDownLeft size={16} />
               </span>
-              <span>{t("v2.income")}</span>
+              <span>{t("copilot.monthIncome")}</span>
               <strong>{currentMonth ? money(currentMonth.income) : "—"}</strong>
             </div>
             <div>
               <span className="finance-metric-icon expense">
                 <ArrowUpRight size={16} />
               </span>
-              <span>{t("v2.expenses")}</span>
+              <span>{t("copilot.monthExpenses")}</span>
               <strong>
                 {currentMonth ? money(currentMonth.expense) : "—"}
               </strong>
@@ -220,7 +238,7 @@ export function HomeView({
               <span className="finance-metric-icon">
                 <Wallet size={16} />
               </span>
-              <span>{t("ux.safeToSpend")}</span>
+              <span>{t("copilot.spendable")}</span>
               <strong>{money(state.safeToSpend)}</strong>
             </div>
           </div>
@@ -231,17 +249,43 @@ export function HomeView({
         </Card>
       </div>
       <Shortfall state={state} />
+      {!!insights.length && (
+        <Card className="finance-card">
+          <h2>{t("insights.heading")}</h2>
+          <ul className="ux-lines">
+            {insights.map((insight) => (
+              <li key={insight.kind}>
+                <span>
+                  {t("insights." + insight.kind, {
+                    amount: money(insight.amount ?? 0),
+                  })}
+                </span>
+                <Link className="text-button" href={insight.action}>
+                  {t(
+                    {
+                      "/bills": "v2.bills",
+                      "/transactions": "ui.transactions",
+                      "/settings": "ui.settings",
+                      "/plan": "ui.financial_plan",
+                      "/analytics": "studio.analytics",
+                      "/goals": "ui.financial_goals",
+                    }[insight.action],
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       <div className="finance-main-grid">
         <DashboardCashflow data={cash.data} error={cash.error} />
         <Card className="finance-card finance-assistant-tile">
           <h2>{t("ui.ai_assistant")}</h2>
           <span className="finance-assistant-mark" aria-hidden="true">
-            <Sparkles size={23} />
+            <MessageCircle size={23} />
           </span>
           <strong>{t("fin.assistantQuestion")}</strong>
-          <p>
-            {t(aiAvailable ? "fin.assistantOnline" : "fin.assistantFallback")}
-          </p>
+          <p>{t("copilot.intro")}</p>
           <Button variant="outline" data-guide="copilot" onClick={onAssistant}>
             {t("fin.openAssistant")}
             <ArrowUpRight size={16} />

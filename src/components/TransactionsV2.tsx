@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -128,6 +128,7 @@ export function TransactionsV2({
   monthQuery?: string | null;
 }) {
   const locale = useLocale();
+  const historyPanel = useRef<HTMLElement>(null);
   const month =
     monthQuery && /^(19\d\d|20\d\d|2100)-(0[1-9]|1[0-2])$/.test(monthQuery)
       ? monthQuery
@@ -205,7 +206,12 @@ export function TransactionsV2({
     ]);
   return (
     <>
-      <section className="panel ux-history">
+      <section
+        className="panel ux-history"
+        ref={historyPanel}
+        tabIndex={-1}
+        aria-label={t("studio.history")}
+      >
         <div className="ux-row ux-history-top">
           <MonthControl
             month={month}
@@ -372,6 +378,9 @@ export function TransactionsV2({
           done={() => {
             setRemove(undefined);
             done("ux.transactionDeleted");
+            requestAnimationFrame(() =>
+              historyPanel.current?.focus({ preventScroll: true }),
+            );
           }}
         />
       )}
@@ -510,18 +519,9 @@ type Quote = {
   uncovered: number;
   revision: number;
 };
-export type EntryDraft = {
-  kind: "income" | "expense";
-  amount: number;
-  note: string;
-  category?: string;
-  transactionDate?: string;
-  envelope?: string;
-};
 export function TransactionSheet({
   state,
   edit,
-  draft,
   initialKind = "expense",
   refresh,
   close,
@@ -531,7 +531,6 @@ export function TransactionSheet({
 }: {
   state: LiveState;
   edit?: Transaction;
-  draft?: EntryDraft;
   initialKind?: "income" | "expense";
   refresh: () => Promise<void>;
   close: () => void;
@@ -540,32 +539,20 @@ export function TransactionSheet({
   standalone?: boolean;
 }) {
   const [kind, setKind] = useState(
-    edit?.kind === "income"
-      ? "income"
-      : edit
-        ? "expense"
-        : (draft?.kind ?? initialKind),
+    edit ? (edit.kind === "income" ? "income" : "expense") : initialKind,
   );
-  const [amount, setAmount] = useState(
-      String(edit?.amount ?? draft?.amount ?? ""),
-    ),
-    [description, setDescription] = useState(
-      edit?.description ?? draft?.note ?? "",
-    ),
+  const [amount, setAmount] = useState(String(edit?.amount ?? "")),
+    [description, setDescription] = useState(edit?.description ?? ""),
     [category, setCategory] = useState(
-      edit?.category ??
-        draft?.category ??
-        (kind === "income" ? "salary" : "food"),
+      edit?.category ?? (kind === "income" ? "salary" : "food"),
     ),
-    [date, setDate] = useState(
-      edit?.transaction_date ?? draft?.transactionDate ?? today(),
-    );
+    [date, setDate] = useState(edit?.transaction_date ?? today());
   const [override, setOverride] = useState(
     edit
       ? (Object.keys(edit.deltas).find(
           (k) => k !== "uncovered" && edit.deltas[k] <= 0,
         ) ?? "")
-      : (draft?.envelope ?? ""),
+      : "",
   );
   const [protectedOK, setProtectedOK] = useState(false),
     [quote, setQuote] = useState<Quote>(),

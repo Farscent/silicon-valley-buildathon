@@ -165,13 +165,21 @@ export const errorMessages = {
     "Belum tepat. Baca kembali materi dan coba lagi.",
     "Not quite right. Review the lesson and try again.",
   ],
-  AI_CONSENT_REQUIRED: [
-    "Persetujuan diperlukan sebelum mengirim konteks ke AI.",
-    "Your consent is required before sharing context with AI.",
+  FEATURE_RETIRED: [
+    "Fitur ini sudah dihentikan.",
+    "This feature has been retired.",
   ],
-  AI_UNAVAILABLE: [
-    "Qwen tidak tersedia. Gunakan formulir manual atau coba lagi nanti.",
-    "Qwen is unavailable. Use manual entry or try again later.",
+  REGISTRATION_CLOSED: [
+    "Pendaftaran ditutup. Kamu bisa mencoba demo.",
+    "Registration is closed. You can try the demo.",
+  ],
+  PERSONAL_CONTEXT_REQUIRED: [
+    "Izinkan penggunaan catatan akun untuk pertanyaan ini.",
+    "Allow access to your account records for this question.",
+  ],
+  DEMO_BUSY: [
+    "Demo sedang penuh. Coba lagi nanti.",
+    "The demo is full. Try again shortly.",
   ],
   GOAL_BELOW_SAVED: [
     "Target tidak boleh lebih kecil dari dana yang sudah terkumpul.",
@@ -202,6 +210,4 @@ export const legacyErrors: Record<string, ErrorCode> = {
   "Nominal melebihi saldo amplop.": "ENVELOPE_INSUFFICIENT",
   "Materi tidak ditemukan.": "LESSON_NOT_FOUND",
   "Belum tepat. Baca kembali materi dan coba lagi.": "QUIZ_INCORRECT",
-  "Persetujuan diperlukan sebelum mengirim konteks ke AI.":
-    "AI_CONSENT_REQUIRED",
 };

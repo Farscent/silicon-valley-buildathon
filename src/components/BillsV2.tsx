@@ -8,6 +8,7 @@ import { MonthControl, VField, VError, code, money } from "./TransactionsV2";
 import { Plus } from "lucide-react";
 import { Link, navigate } from "../routes";
 import { useWrite } from "./UX";
+import { Amount, readAmount } from "./Amount";
 
 export function BillsV2({
   revision,
@@ -59,7 +60,7 @@ export function BillsV2({
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     void write("/planning/preferences", {
-      expectedIncome: Number(f.get("expectedIncome")),
+      expectedIncome: readAmount(f.get("expectedIncome")),
       nextIncomeDate: f.get("nextIncomeDate") || null,
       emergencyPercent: Number(f.get("emergencyPercent")),
       goalPercent: Number(f.get("goalPercent")),
@@ -115,29 +116,31 @@ export function BillsV2({
               key={revision}
             >
               <div className="form-grid">
-                {["expectedIncome", "emergencyPercent", "goalPercent"].map(
-                  (k) => (
-                    <VField key={k} label={k}>
-                      <input
-                        name={k}
-                        type="number"
-                        required
-                        min="0"
-                        step="1"
-                        max={k === "expectedIncome" ? 1000000000000 : 100}
-                        defaultValue={
-                          data.preferences[
-                            {
-                              expectedIncome: "expected_income",
-                              emergencyPercent: "emergency_percent",
-                              goalPercent: "goal_percent",
-                            }[k]!
-                          ]
-                        }
-                      />
-                    </VField>
-                  ),
-                )}
+                <VField label="expectedIncome">
+                  <Amount
+                    name="expectedIncome"
+                    min={0}
+                    defaultValue={data.preferences.expected_income}
+                  />
+                </VField>
+                {(
+                  [
+                    ["emergencyPercent", data.preferences.emergency_percent],
+                    ["goalPercent", data.preferences.goal_percent],
+                  ] as const
+                ).map(([name, percent]) => (
+                  <VField key={name} label={name}>
+                    <input
+                      name={name}
+                      type="number"
+                      min="0"
+                      step="1"
+                      max="100"
+                      placeholder="0"
+                      defaultValue={percent || ""}
+                    />
+                  </VField>
+                ))}
                 <VField label="nextIncome">
                   <input
                     name="nextIncomeDate"
@@ -204,8 +207,8 @@ export function BillsV2({
               </p>
               <p>
                 {t("v2.remaining")}: {money(bill.remaining)} ·{" "}
-                {t("v2.reserved")}: {money(bill.reserved)} · {t("v2.paid")}:{" "}
-                {money(bill.paid)}
+                {t("copilot.billReserved")}: {money(bill.reserved)} ·{" "}
+                {t("copilot.billPaid")}: {money(bill.paid)}
               </p>
               {bill.remaining > 0 && (
                 <div className="form-grid">
@@ -214,7 +217,7 @@ export function BillsV2({
                       e.preventDefault();
                       void write("/bills/reserve", {
                         instanceId: bill.instanceId,
-                        amount: Number(
+                        amount: readAmount(
                           new FormData(e.currentTarget).get("amount"),
                         ),
                         revision,
@@ -224,14 +227,11 @@ export function BillsV2({
                     onChange={() => setCommandId(crypto.randomUUID())}
                   >
                     <VField label="reserved">
-                      <input
-                        type="number"
+                      <Amount
                         name="amount"
-                        min="0"
-                        step="1"
+                        min={0}
                         max={bill.remaining}
                         defaultValue={bill.reserved}
-                        required
                       />
                     </VField>
                     <button
@@ -249,7 +249,7 @@ export function BillsV2({
                         envelope: "essentials",
                         billInstanceId: bill.instanceId,
                         category: bill.category,
-                        amount: Number(f.get("amount")),
+                        amount: readAmount(f.get("amount")),
                         note: bill.name,
                         transactionDate: f.get("date"),
                         commandId,
@@ -258,14 +258,7 @@ export function BillsV2({
                     onChange={() => setCommandId(crypto.randomUUID())}
                   >
                     <VField label="amount">
-                      <input
-                        name="amount"
-                        type="number"
-                        min="1"
-                        step="1"
-                        max={bill.remaining}
-                        required
-                      />
+                      <Amount name="amount" max={bill.remaining} />
                     </VField>
                     <VField label="date">
                       <input
@@ -341,7 +334,7 @@ export function BillForm({
     void run(() =>
       write("/bills", {
         name: f.get("name"),
-        amount: Number(f.get("amount")),
+        amount: readAmount(f.get("amount")),
         category: f.get("category"),
         frequency: f.get("frequency"),
         startDate: f.get("startDate"),
@@ -358,14 +351,7 @@ export function BillForm({
               <input name="name" maxLength={80} required />
             </VField>
             <VField label="amount">
-              <input
-                name="amount"
-                type="number"
-                min="1"
-                step="1"
-                max="1000000000000"
-                required
-              />
+              <Amount name="amount" />
             </VField>
             <VField label="category">
               <select name="category">

@@ -12,7 +12,6 @@
     "typecheck": "tsc --noEmit",
     "start": "node --import tsx server/index.ts",
     "test": "tsx --test tests/*.test.ts",
-    "test:ai:live": "tsx scripts/live-ai.ts",
     "backup": "tsx scripts/backup.ts",
     "demo:student": "node --import tsx scripts/seed-student.ts",
     "account:recover": "node --import tsx scripts/recover-account.ts"

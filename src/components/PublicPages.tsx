@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -12,6 +12,7 @@ import { Link } from "../routes";
 import { Logo } from "./Logo";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { money } from "./UX";
+import { api } from "../api";
 
 export function PublicLayout({
   children,
@@ -32,7 +33,7 @@ export function PublicLayout({
         <div>
           {!onboarding && (
             <Link href="/demo" className="studio-public-demo">
-              {t("studio.samplePlan")}
+              {t("demo.try")}
             </Link>
           )}
           {!onboarding && <LanguageSwitcher />}
@@ -74,6 +75,18 @@ const example = allocate(
   30,
 );
 export function Landing() {
+  const [registrationOpen, setRegistrationOpen] = useState(false);
+  useEffect(() => {
+    let active = true;
+    api<{ registration: boolean }>("/availability")
+      .then(({ registration }) => {
+        if (active) setRegistrationOpen(registration);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   const rows = [
     ["essentials", example.essentials],
     ["emergency", example.emergency],
@@ -87,9 +100,14 @@ export function Landing() {
           <h1>{t("studio.landingTitle")}</h1>
           <p>{t("studio.landingBody")}</p>
           <div className="studio-public-actions">
-            <Link className="button primary" href="/register">
-              {t("ui.create_account")} <ArrowRight size={17} />
+            <Link className="button primary" href="/demo">
+              {t("demo.try")} <ArrowRight size={17} />
             </Link>
+            {registrationOpen && (
+              <Link className="button secondary" href="/register">
+                {t("ui.create_account")} <ArrowRight size={17} />
+              </Link>
+            )}
             <Link className="button secondary" href="/login">
               {t("ui.sign_in")}
             </Link>
@@ -129,9 +147,11 @@ export function Landing() {
         <div>
           <h2>{t("studio.methodTitle")}</h2>
           <p>{t("studio.methodBody")}</p>
-          <Link className="button primary" href="/register">
-            {t("ui.create_account")} <ArrowRight size={17} />
-          </Link>
+          {registrationOpen && (
+            <Link className="button primary" href="/register">
+              {t("ui.create_account")} <ArrowRight size={17} />
+            </Link>
+          )}
         </div>
         <ul>
           <li>

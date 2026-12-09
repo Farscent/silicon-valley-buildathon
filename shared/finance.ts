@@ -66,6 +66,28 @@ export type Allocation = {
   unallocated?: number;
   covered?: number;
 };
+export function spendingRoom(
+  flexible: number,
+  essentialShortfall: number,
+  uncovered = 0,
+) {
+  return Math.max(0, flexible - essentialShortfall - uncovered);
+}
+export function goalFundingPace(
+  goal: Pick<Goal, "target" | "saved" | "deadline">,
+  asOf: string,
+  last?: { days: number; amount: number },
+) {
+  const remainingMonths =
+    (Date.parse(goal.deadline) - Date.parse(asOf)) / (30 * 86_400_000);
+  return {
+    needed:
+      remainingMonths >= 0 && goal.saved < goal.target
+        ? Math.ceil((goal.target - goal.saved) / Math.max(1, remainingMonths))
+        : null,
+    planned: last ? Math.floor((last.amount / last.days) * 30) : null,
+  };
+}
 export const rupiah = (n: number) =>
   new Intl.NumberFormat("id-ID", {
     style: "currency",

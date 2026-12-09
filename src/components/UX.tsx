@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { MoreHorizontal, X } from "lucide-react";
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { Button, Input } from "./ui/primitives";
+import { Button } from "./ui/primitives";
 import { api, ApiError } from "../api";
 import { t, getLocale } from "../i18n";
 import { formatMoney } from "../../shared/locale";
-import { MAX_MONEY, type Snapshot } from "../../shared/finance";
+import type { Snapshot } from "../../shared/finance";
+
+export { Amount } from "./Amount";
 
 export type LiveState = Snapshot & {
   revision: number;
@@ -46,32 +48,6 @@ export function VField({
       <span>{t(`v2.${label}`)}</span>
       {children}
     </label>
-  );
-}
-export function Amount({
-  value,
-  onChange,
-  min = 1,
-  max = MAX_MONEY,
-  required = true,
-}: {
-  value: string | number;
-  onChange: (s: string) => void;
-  min?: number;
-  max?: number;
-  required?: boolean;
-}) {
-  return (
-    <Input
-      inputMode="numeric"
-      type="number"
-      min={min}
-      max={max}
-      step={1}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      required={required}
-    />
   );
 }
 export function Sheet({
@@ -144,7 +120,13 @@ export function Actions({
   return (
     <Menu.Root modal={false}>
       <Menu.Trigger asChild>
-        <Button type="button" variant="ghost" size="icon" aria-label={label}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={label}
+          title={label}
+        >
           <MoreHorizontal size={19} />
         </Button>
       </Menu.Trigger>

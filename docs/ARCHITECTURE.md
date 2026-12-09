@@ -1,14 +1,24 @@
-# Current V2 architecture
+# FinCheck V1 architecture
 
-React/Vite + Express/TypeScript + Node SQLite remain the stack. Authoritative financial rules are shared pure functions plus server ledger/obligation services, not AI output. See [financial accounting](FINANCIAL_ACCOUNTING.md) for the current rules and migration details.
+FinCheck is a bilingual hybrid retrieval-based financial intelligence system combining authenticated financial data retrieval, deterministic calculations, curated financial knowledge, and localized response construction.
 
-New tables: `transactions`, `ledger_origins`, `transaction_revisions`, `command_fingerprints`, `bills`, `bill_reservations`, `planning_preferences`, `planning_windows`, `learning_results`, `account_security`, `account_tokens`. Existing tables and identifiers remain. Every private route scopes to the authenticated session. Financial commands are atomic; V2 quiz completion updates use their own transaction without incrementing financial revisions. Preferences never change balances.
+```mermaid
+flowchart LR
+    Browser["React PWA"] --> API["Same-origin Express · API v4"]
+    API --> Secure["Session, consent and schema validation"]
+    Secure --> Engine["Deterministic financial engine"]
+    Engine --> Ledger["Private SQLite ledger"]
+    Secure --> Demo["Isolated temporary demo SQLite"]
+    Secure --> Ask["Typed Ask FinCheck queries"]
+    Ask --> Engine
+    Ask --> Index["Public SQLite vectors · bilingual TF-IDF and cosine fusion"]
+    Index --> Answer["Localized text, exact amounts, and cited sources"]
+    Engine --> Answer
+```
 
-Modules: `server/ledger.ts`, `obligations.ts`, `v2.ts`, `education.ts`, `provider.ts`, `qwen.ts`, `ai-tools.ts`, `account-recovery.ts`, `backups.ts`. Modular React V2 screens extend the original app. One centralized API client handles JSON envelopes, response validation, timeouts and network errors. Uniform error codes are bilingual.
+API v4 retains the preexisting financial database and session cookie. Its legacy Assistant endpoint returns local plan/help responses. Legacy inference and draft endpoints return HTTP 410. Ask FinCheck holds only the validated spending or cash-flow parameters in server memory for 15 minutes. Every request rechecks consent and the authenticated session. Demo workspaces use separate in-memory databases with a two-hour expiry and no access to registered accounts.
 
-Qwen provider settings are server-only. Hosted uses OpenAI-compatible completion APIs; local uses documented Ollama native chat/structured formats. Selected read-only tool schemas minimize model context; authoritative tools validate arguments and close over authenticated identity. No mutation tool exists. Local JSON tool selection and hosted function calls normalize to the same allowlisted orchestration contract. A provider can fail or misinterpret; manual/deterministic functions remain available. See QWEN_EVALUATION.md for actual verification limits.
-
-Deployment is one process with a durable SQLite volume and HTTPS proxy; Docker definition is supplied, public deployment is not operational. Old architecture notes below describe the pre-V2 baseline and are retained as history, not the current feature boundary.
+The following architecture notes include historical context. Consult the [accounting rules](FINANCIAL_ACCOUNTING.md) and [security and privacy](SECURITY_AND_PRIVACY.md) for V1 release boundaries.
 
 ---
 
@@ -40,7 +50,7 @@ Income confirmation requires the preview revision. Goal additions, lesson comple
 - CSP restricts scripts, fonts, images, and connections to self. Helmet adds standard response hardening. API responses carry `Cache-Control: no-store`.
 - JSON-only mutations, SameSite cookies, `Origin` checks, and Fetch Metadata reject cross-site writes. Local API clients can omit Origin; browser requests remain protected by the combination of JSON and cookie policies. There is no permissive CORS middleware.
 - Authentication/call limits are in-memory and appropriate to a single local process. Multiple production instances require a shared rate-limit store, network/proxy configuration, and operational monitoring.
-- Qwen has one allowlisted read-only simulation tool and no mutation permissions. Draft interpretation and simulations never create transactions. It gets only aggregate financial context plus consented free text; both initial context and tool results omit personal and goal names. Text is not executed as HTML. Advice may still be wrong; prompting does not guarantee correctness.
+- Ask FinCheck and simulations are read-only. User-entered text stays within the server. Education sources contain public original FinCheck explanations.
 - Database files contain unencrypted financial data. OS-level protection and encrypted storage/backups are a deployment responsibility. This is not a compliance-certified fintech platform.
 
 ## PWA privacy

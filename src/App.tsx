@@ -39,13 +39,13 @@ import {
 import {
   allocate,
   explain,
-  financialText,
   type Snapshot,
   type Profile,
   type Allocation,
   type Goal,
 } from "../shared/finance";
 import { getLessons } from "../shared/lessons";
+import { Copilot, PurchaseSimulation } from "./components/Copilot";
 import { api, ApiError } from "./api";
 import { t, getLocale, useLocale, setLocale, hasTranslation } from "./i18n";
 import { formatDate, formatMoney, type Locale } from "../shared/locale";
@@ -55,7 +55,6 @@ import {
   TransactionsV2,
   TransactionSheet,
   RoutedTransactionEditor,
-  type EntryDraft,
 } from "./components/TransactionsV2";
 import {
   HomeView,
@@ -75,7 +74,6 @@ import { EducationV2 } from "./components/EducationV2";
 import { CourseView, LearnLibrary } from "./components/Learn";
 import { BillForm, BillsV2 } from "./components/BillsV2";
 import { today } from "../shared/dates";
-import { NaturalEntry } from "./components/NaturalEntry";
 import {
   Link,
   navigate,
@@ -91,6 +89,7 @@ import { Analytics } from "./components/Analytics";
 import { getEducationCatalog } from "../shared/education";
 import { courseCopy, suggestionHref, type Suggestion } from "../shared/course";
 import { VError } from "./components/UX";
+import { Amount, readAmount } from "./components/Amount";
 import { WorkspaceSearch } from "./components/WorkspaceSearch";
 type EventRecord = {
   id: string;
@@ -99,12 +98,12 @@ type EventRecord = {
   payload: any;
 };
 type State = Snapshot & {
+  demo?: boolean;
   demoScenario?: "student";
   onboarded: boolean;
   revision: number;
   completedLessons: string[];
   events: EventRecord[];
-  aiAvailable: boolean;
   locale: Locale;
   accountId: string;
   safeToSpend: number;
@@ -207,15 +206,11 @@ function Money({
     <Field label={label}>
       <div className="money-input">
         <span>{t("common.currency")}</span>
-        <input
+        <Amount
           aria-label={label}
           name={name}
-          type="number"
-          inputMode="numeric"
-          step="1"
-          min="0"
-          max="1000000000000"
-          defaultValue={defaultValue || ""}
+          min={0}
+          defaultValue={defaultValue}
           required={required}
         />
       </div>
@@ -329,16 +324,17 @@ function Example({
     ],
   };
   const plan =
-    result ?? allocate(state ?? example, scenario.amount, scenario.days);
+    result ??
+    (state ? null : allocate(example, scenario.amount, scenario.days));
   async function simulate(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     setBusy(true);
     setError("");
     const values = {
-      amount: Number(f.get("simulationAmount")),
-      monthlyEssentials: Number(f.get("simulationEssentials")),
-      emergency: Number(f.get("simulationReserve")),
+      amount: readAmount(f.get("simulationAmount")),
+      monthlyEssentials: readAmount(f.get("simulationEssentials")),
+      emergency: readAmount(f.get("simulationReserve")),
       days: Number(f.get("simulationDays")),
     };
     try {
@@ -428,8 +424,12 @@ function Example({
         </button>
         {error && <Notice>{error}</Notice>}
       </form>
-      <AllocationView plan={plan} />
-      <p className="muted">{explain(plan, getLocale())}</p>
+      {plan && (
+        <div role={state ? "status" : undefined}>
+          <AllocationView plan={plan} />
+          <p className="muted">{explain(plan, getLocale())}</p>
+        </div>
+      )}
     </section>
   );
 }
@@ -447,7 +447,19 @@ function Auth({
   serverBlocked?: boolean;
 }) {
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [registrationOpen, setRegistrationOpen] = useState<boolean>();
+  useEffect(() => {
+    let active = true;
+    api<{ registration: boolean }>("/availability")
+      .then(({ registration }) => {
+        if (active) setRegistrationOpen(registration);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [offline]);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
@@ -475,70 +487,85 @@ function Auth({
       <section className="studio-auth-grid">
         <div className="studio-auth-card">
           <h1>{register ? t("ui.create_account") : t("ui.sign_in")}</h1>
-          <p className="muted">
-            {register
-              ? t("ui.you_do_not_need_a_lot_to")
-              : t("ui.sign_in_to_continue_your_financial_plan")}
-          </p>
-          {offline && (
-            <Notice>{t("ui.you_are_offline_reconnect_to_sign_in")}</Notice>
+          {register && registrationOpen === false ? (
+            <>
+              <VError error="REGISTRATION_CLOSED" />
+              <Link className="button primary" href="/demo">
+                {t("demo.try")}
+              </Link>
+            </>
+          ) : (
+            <>
+              <p className="muted">
+                {register
+                  ? t("ui.you_do_not_need_a_lot_to")
+                  : t("ui.sign_in_to_continue_your_financial_plan")}
+              </p>
+              {offline && (
+                <Notice>{t("ui.you_are_offline_reconnect_to_sign_in")}</Notice>
+              )}
+              <form onSubmit={submit}>
+                {register && (
+                  <Field label={t("ui.preferred_name")}>
+                    <input
+                      name="name"
+                      autoComplete="given-name"
+                      maxLength={60}
+                      required
+                    />
+                  </Field>
+                )}
+                <Field label={t("ui.email")}>
+                  <input
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    maxLength={254}
+                  />
+                </Field>
+                <Field
+                  label={t("ui.password")}
+                  hint={t("ui.at_least_10_characters_use_a_unique")}
+                >
+                  <input
+                    name="password"
+                    type="password"
+                    minLength={10}
+                    maxLength={128}
+                    autoComplete={
+                      register ? "new-password" : "current-password"
+                    }
+                    required
+                  />
+                </Field>
+                {error && <Notice>{error}</Notice>}
+                <button
+                  className="button primary full"
+                  disabled={busy || offline || serverBlocked}
+                >
+                  {busy
+                    ? t("ui.processing")
+                    : register
+                      ? t("ui.create_account_begin")
+                      : t("ui.sign_in")}
+                </button>
+              </form>
+            </>
           )}
-          <form onSubmit={submit}>
-            {register && (
-              <Field label={t("ui.preferred_name")}>
-                <input
-                  name="name"
-                  autoComplete="given-name"
-                  maxLength={60}
-                  required
-                />
-              </Field>
-            )}
-            <Field label={t("ui.email")}>
-              <input
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                maxLength={254}
-              />
-            </Field>
-            <Field
-              label={t("ui.password")}
-              hint={t("ui.at_least_10_characters_use_a_unique")}
-            >
-              <input
-                name="password"
-                type="password"
-                minLength={10}
-                maxLength={128}
-                autoComplete={register ? "new-password" : "current-password"}
-                required
-              />
-            </Field>
-            {error && <Notice>{error}</Notice>}
-            <button
-              className="button primary full"
-              disabled={busy || offline || serverBlocked}
-            >
-              {busy
-                ? t("ui.processing")
-                : register
-                  ? t("ui.create_account_begin")
-                  : t("ui.sign_in")}
-            </button>
-          </form>
-          <p className="auth-switch">
-            {register
-              ? t("ui.already_have_an_account")
-              : t("ui.new_to_fincheck")}{" "}
-            <Link
-              className="text-button auth-toggle"
-              href={`${register ? "/login" : "/register"}?next=${encodeURIComponent(next)}`}
-            >
-              {register ? t("ui.sign_in") : t("ui.create_account")}
-            </Link>
-          </p>
+          {(register || registrationOpen) && (
+            <p className="auth-switch">
+              {register
+                ? t("ui.already_have_an_account")
+                : t("ui.new_to_fincheck")}{" "}
+              <Link
+                className="text-button auth-toggle"
+                href={`${register ? "/login" : "/register"}?next=${encodeURIComponent(next)}`}
+              >
+                {register ? t("ui.sign_in") : t("ui.create_account")}
+              </Link>
+            </p>
+          )}
           <Link className="text-button" href="/recover">
             {t("account.help")}
           </Link>
@@ -581,7 +608,7 @@ function ProfileForm({
     const profile: Profile = {
       name: String(f.get("name")),
       incomeType: f.get("incomeType") as Profile["incomeType"],
-      monthlyEssentials: Number(f.get("monthlyEssentials")),
+      monthlyEssentials: readAmount(f.get("monthlyEssentials")),
       emergencyMonths: Number(f.get("emergencyMonths")),
       horizonDays: Number(f.get("horizonDays")),
     };
@@ -591,7 +618,7 @@ function ProfileForm({
         revision: state.revision,
         commandId: crypto.randomUUID(),
         ...(onboard
-          ? { initialEmergency: Number(f.get("initialEmergency")) }
+          ? { initialEmergency: readAmount(f.get("initialEmergency")) }
           : {}),
       });
       await onSaved();
@@ -708,7 +735,7 @@ function Income({
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const values = {
-      amount: Number(f.get("amount")),
+      amount: readAmount(f.get("amount")),
       days: Number(f.get("days")),
       source: String(f.get("source")),
       transactionDate: String(f.get("transactionDate")),
@@ -1087,7 +1114,7 @@ function Goals({
       await api(editing ? "/goals/update" : "/goals", {
         ...(editing ? { id: editing.id, revision: state.revision } : {}),
         name: f.get("name"),
-        target: Number(f.get("target")),
+        target: readAmount(f.get("target")),
         deadline: f.get("deadline"),
         priority: Number(f.get("priority")),
         commandId: command.id([...f.entries()]),
@@ -1281,7 +1308,7 @@ function Spending({
       await api("/movements", {
         envelope: envelope.startsWith("goal:") ? "goal" : envelope,
         ...(envelope.startsWith("goal:") ? { goalId: envelope.slice(5) } : {}),
-        amount: Number(f.get("amount")),
+        amount: readAmount(f.get("amount")),
         note: f.get("note"),
         transactionDate: f.get("transactionDate"),
         category: f.get("category"),
@@ -1373,262 +1400,6 @@ function Spending({
     </div>
   );
 }
-function VerifiedResult({
-  value,
-  onLesson,
-}: {
-  value: any;
-  onLesson?: (id: string) => void;
-}) {
-  if (Array.isArray(value))
-    return (
-      <>
-        {value.map((item, index) => (
-          <VerifiedResult key={index} value={item} onLesson={onLesson} />
-        ))}
-      </>
-    );
-  if (!value || typeof value !== "object") return null;
-  return (
-    <>
-      <dl>
-        {Object.entries(value)
-          .filter(([, v]) => typeof v === "number" || typeof v === "boolean")
-          .map(([k, v]) => (
-            <div key={k}>
-              <dt>
-                {hasTranslation(`v2.${k}`)
-                  ? t(`v2.${k}`)
-                  : t("v2.verifiedMetric")}
-              </dt>
-              <dd>
-                {typeof v === "number"
-                  ? rupiah(v)
-                  : v
-                    ? t("v2.yes")
-                    : t("v2.no")}
-              </dd>
-            </div>
-          ))}
-      </dl>
-      {value.balances && <VerifiedResult value={value.balances} />}
-      {value.course?.href && (
-        <Link className="text-button below" href={value.course.href}>
-          {value.course.title}
-        </Link>
-      )}
-      {value.lessons && (
-        <div>
-          {value.lessons.map((lesson: any) => (
-            <button
-              className="text-button below"
-              key={lesson.id}
-              onClick={() => onLesson?.(lesson.id)}
-            >
-              {lesson.title}
-            </button>
-          ))}
-        </div>
-      )}
-    </>
-  );
-}
-function Copilot({
-  state,
-  offline,
-  onLesson,
-}: {
-  state: State;
-  offline: boolean;
-  onLesson: (id: string) => void;
-}) {
-  const [consent, setConsent] = useState(false),
-    [question, setQuestion] = useState(""),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
-    [messages, setMessages] = useState<
-      {
-        question: string;
-        answer: string;
-        mode: string;
-        notice: string;
-        explanationOmitted?: boolean;
-        noticeKey?:
-          | "localNotice"
-          | "unavailableNotice"
-          | "aiNotice"
-          | "productHelpNotice"
-          | "suggestionNotice";
-        links?: { href: string; labelKey: string }[];
-        plan?: Allocation;
-        simulation?: Allocation;
-        verified?: { tool: string; result: any };
-      }[]
-    >([]);
-  async function ask(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      const result = await api("/copilot", {
-        question,
-        consent,
-        locale: getLocale(),
-      });
-      setMessages((m) => [...m, { question, ...result }]);
-      setQuestion("");
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <div className="copilot-layout">
-      <section className="panel copilot-main">
-        <div className="section-title">
-          <h2>
-            <Sparkles size={23} />
-            {t("ui.financial_clarity_starts_with_a_question")}
-          </h2>
-          <span className="tag">
-            {state.aiAvailable
-              ? t("ui.qwen_available")
-              : t("ui.local_explanation_mode")}
-          </span>
-        </div>
-        <p className="muted">
-          {t("ui.understand_the_reasoning_behind_your_plan_amounts")}
-        </p>
-        {messages.length === 0 && (
-          <div className="conversation-empty">
-            <Sparkles size={36} />
-            <h3>{t("ui.decisions_feel_easier_when_you_understand_the")}</h3>
-            <p>
-              {state.aiAvailable
-                ? t("ui.ask_about_priorities_emergency_savings_or_changing")
-                : t("ui.qwen_is_not_configured_local_mode_explains")}
-            </p>
-            <div className="suggestions">
-              {[
-                t("ui.what_should_i_do_next"),
-                t("ui.why_does_the_emergency_fund_come_first"),
-                t("ui.what_if_my_income_falls"),
-                t("ui.is_my_goal_deadline_realistic"),
-              ].map((q) => (
-                <button key={q} onClick={() => setQuestion(q)}>
-                  {q}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        <div className="messages" aria-live="polite">
-          {messages.map((m, i) => (
-            <div key={i}>
-              <p className="user-message">{m.question}</p>
-              <div className="assistant-message">
-                <strong>
-                  {m.noticeKey === "suggestionNotice"
-                    ? t("assistant.suggestionLabel")
-                    : m.noticeKey === "productHelpNotice"
-                      ? t("guide.productHelp")
-                      : m.explanationOmitted
-                        ? t("v2.verifiedResult")
-                        : m.mode === "qwen"
-                          ? t("ui.qwen_ai_assistant")
-                          : t("ui.rulesbased_explanation")}
-                </strong>
-                <p>
-                  {m.noticeKey === "productHelpNotice" ||
-                  m.noticeKey === "suggestionNotice"
-                    ? m.answer
-                    : m.mode === "local"
-                      ? m.plan
-                        ? explain(m.plan, getLocale())
-                        : financialText("startHere", getLocale())
-                      : m.answer}
-                </p>
-                {m.links?.map((link) => (
-                  <Link
-                    key={link.href}
-                    className="text-button"
-                    href={link.href}
-                  >
-                    {t(link.labelKey)}
-                  </Link>
-                ))}
-                <small>
-                  {m.explanationOmitted && t("v2.narrativeOmitted")}{" "}
-                  {m.plan && t("v2.historicalPlan")}{" "}
-                  {m.noticeKey === "productHelpNotice" ||
-                  m.noticeKey === "suggestionNotice"
-                    ? ""
-                    : m.noticeKey
-                      ? financialText(m.noticeKey, getLocale())
-                      : m.notice}
-                </small>
-                {m.verified && (
-                  <div className="verified-result">
-                    <strong>{t("v2.verifiedResult")}</strong>
-                    <VerifiedResult
-                      value={m.verified.result}
-                      onLesson={onLesson}
-                    />
-                  </div>
-                )}
-                {m.simulation && (
-                  <>
-                    <p>{t("simulation.disclaimer")}</p>
-                    <AllocationView plan={m.simulation} />
-                    <p>{explain(m.simulation, getLocale())}</p>
-                  </>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-        <form onSubmit={ask}>
-          <p className="fine">{t("assistant.responseLanguage")}</p>
-          <Field label={t("ui.your_question")}>
-            <textarea
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder={t("ui.what_would_you_like_to_understand_about")}
-              maxLength={1000}
-              required
-              rows={3}
-            />
-          </Field>
-          <label className="consent">
-            <input
-              type="checkbox"
-              checked={consent}
-              onChange={(e) => setConsent(e.target.checked)}
-            />
-            <span>{t("ui.i_agree_to_share_my_question_and")}</span>
-          </label>
-          {error && <Notice>{error}</Notice>}
-          <button
-            className="button primary"
-            disabled={busy || offline || !consent || !question.trim()}
-          >
-            {busy ? t("ui.preparing_an_explanation") : t("ux.ask")}
-          </button>
-        </form>
-      </section>
-      <aside className="copilot-aside">
-        <ShieldCheck />
-        <h3>{t("ui.you_stay_in_control")}</h3>
-        <p>{t("ui.the_assistant_offers_education_and_explanations_it")}</p>
-        <p>{t("ui.ai_can_make_mistakes_for_major_decisions")}</p>
-        <p className="fine">
-          {t("ui.this_conversation_stays_only_in_page_memory")}
-        </p>
-      </aside>
-    </div>
-  );
-}
 export default function App() {
   useLocale();
   const { address, pathname, search, route } = useLocation();
@@ -1643,9 +1414,8 @@ export default function App() {
     [offline, setOffline] = useState(!navigator.onLine),
     [error, setError] = useState(""),
     [installPrompt, setInstallPrompt] = useState<any>(null);
-  const [drafts, setDrafts] = useState<EntryDraft[]>([]),
-    [usingDraft, setUsingDraft] = useState(false),
-    [tour, setTour] = useState<number | null>(null),
+  const [tour, setTour] = useState<number | null>(null),
+    [demoPending, setDemoPending] = useState(false),
     [toast, setToast] = useState(""),
     [goalName, setGoalName] = useState<string>();
   const [allocationOverlay, setAllocationOverlay] = useState(false);
@@ -1701,8 +1471,6 @@ export default function App() {
   useEffect(() => {
     if (page !== "overview") setTour(null);
     setAllocationOverlay(false);
-    if (page !== "newTransaction") setUsingDraft(false);
-    if (page !== "newTransaction" && page !== "copilot") setDrafts([]);
     if (page !== "newGoal") setGoalName(undefined);
   }, [pathname, page]);
   useEffect(() => {
@@ -1790,14 +1558,25 @@ export default function App() {
       });
     } else navigate(next, { replace: true });
   }
+  async function startDemo() {
+    if (demoPending || offline) return;
+    setDemoPending(true);
+    try {
+      await api("/demo/start", { locale: getLocale() });
+      await refresh();
+      navigate("/dashboard", { replace: true });
+    } catch (failure) {
+      setError(errorText(failure));
+    } finally {
+      setDemoPending(false);
+    }
+  }
   async function logout() {
     try {
       await api("/auth/logout", {});
       setState(null);
       account.current = null;
-      navigate("/login", { replace: true });
-      setDrafts([]);
-      setUsingDraft(false);
+      navigate(state?.demo ? "/" : "/login", { replace: true });
       setTour(null);
       setToast("");
       setGoalName(undefined);
@@ -1893,10 +1672,15 @@ export default function App() {
       <PublicLayout>
         <div className="studio-centered">
           <h1>{titles.demo}</h1>
-          <Example
-            close={() => go(state ? "overview" : "landing")}
-            standalone
-          />
+          <p>{t("demo.intro")}</p>
+          {error && <VError error={error} />}
+          <button
+            className="button primary"
+            disabled={offline || demoPending}
+            onClick={() => void startDemo()}
+          >
+            {t(demoPending ? "demo.starting" : "demo.try")}
+          </button>
         </div>
       </PublicLayout>
     );
@@ -1964,8 +1748,6 @@ export default function App() {
   const addTransaction = () =>
     navigate(`/transactions/new?from=${encodeURIComponent(address)}`);
   const finishTransaction = () => {
-    if (usingDraft) setDrafts((old) => old.slice(1));
-    setUsingDraft(false);
     returnTo(from);
     setToast("ux.transactionSaved");
   };
@@ -2127,6 +1909,26 @@ export default function App() {
           </div>
         </header>
         <main className="main-content" id="workspace-main" tabIndex={-1}>
+          {state?.demo && (
+            <div className="notice">
+              <p>{t("demo.active")}</p>
+              <button
+                className="text-button"
+                disabled={offline || demoPending}
+                onClick={() => void startDemo()}
+              >
+                {t("demo.reset")}
+              </button>
+              {" · "}
+              <button
+                className="text-button"
+                disabled={offline || demoPending}
+                onClick={() => void logout()}
+              >
+                {t("demo.exit")}
+              </button>
+            </div>
+          )}
           {offline && (
             <Notice>
               <WifiOff size={18} />
@@ -2188,7 +1990,40 @@ export default function App() {
               />
             )}
             {page === "simulation" && (
-              <Example state={state} close={() => go("copilot")} standalone />
+              <>
+                <nav
+                  className="copilot-links"
+                  aria-label={t("simulation.title")}
+                >
+                  <Link
+                    className="text-button"
+                    href="/assistant/simulation"
+                    aria-current={
+                      search.get("type") !== "purchase" ? "page" : undefined
+                    }
+                  >
+                    {t("copilot.openIncome")}
+                  </Link>
+                  <Link
+                    className="text-button"
+                    href="/assistant/simulation?type=purchase"
+                    aria-current={
+                      search.get("type") === "purchase" ? "page" : undefined
+                    }
+                  >
+                    {t("copilot.openPurchase")}
+                  </Link>
+                </nav>
+                {search.get("type") === "purchase" ? (
+                  <PurchaseSimulation offline={offline} />
+                ) : (
+                  <Example
+                    state={state}
+                    close={() => go("copilot")}
+                    standalone
+                  />
+                )}
+              </>
             )}
             {page === "overview" && (
               <>
@@ -2201,7 +2036,6 @@ export default function App() {
                   onGoals={() => go("goals")}
                   onLearn={learn}
                   onAssistant={() => go("copilot")}
-                  aiAvailable={state.aiAvailable}
                 />
                 {tour === null && !state.guideFinished && (
                   <button className="text-button" onClick={startTour}>
@@ -2258,17 +2092,7 @@ export default function App() {
                 className="studio-assistant-content"
                 hidden={page !== "copilot"}
               >
-                <NaturalEntry
-                  state={state}
-                  offline={offline}
-                  drafts={drafts}
-                  setDrafts={setDrafts}
-                  onDraft={() => {
-                    setUsingDraft(true);
-                    navigate("/transactions/new?from=/assistant");
-                  }}
-                />
-                <Copilot state={state} offline={offline} onLesson={learn} />
+                <Copilot key={state.accountId} offline={offline} />
                 <button
                   className="text-button"
                   onClick={() => go("simulation")}
@@ -2325,7 +2149,6 @@ export default function App() {
               <TransactionSheet
                 standalone
                 state={state}
-                draft={usingDraft ? drafts[0] : undefined}
                 initialKind={
                   search.get("type") === "income" ? "income" : "expense"
                 }

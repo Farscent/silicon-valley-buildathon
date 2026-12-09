@@ -1,5 +1,7 @@
 # FinCheck verification evidence
 
+For the current no-inference release, use the [V1 release report](V1_RELEASE_REPORT.md) and [retrieval evaluation](RETRIEVAL_EVALUATION.md). The earlier results below document the application's development history.
+
 Verified on 2026-12-01 (Asia/Jakarta) with Node 22.15.0, React 19, Vite 6, Express 5, SQLite, and Chrome through Playwright. Tests use invented accounts and separate disposable databases.
 
 ## Commands actually executed
@@ -65,7 +67,7 @@ $env:PLAYWRIGHT_MODULE = 'C:/path/to/node_modules/playwright/index.mjs'
 node scripts/bilingual-qa.mjs
 ```
 
-For the provider fixture, run `node --import tsx tests/browser-server.ts` separately, then `node scripts/provider-browser-qa.mjs`. The fixture uses port 3003 and an ignored QA database and makes no external AI requests. `scripts/browser-qa.mjs` remains an alias for the bilingual workflow. Never run these account-creating scripts against a production database.
+The provider fixture was retired in V1. `scripts/browser-qa.mjs` remains an alias for the bilingual workflow. Never run these account-creating scripts against a production database.
 
 ## External limits
 
@@ -80,3 +82,23 @@ Scripts: `bilingual-qa.mjs`, `v2-browser-qa.mjs`, `dev-browser-qa.mjs`, and opt-
 Production-build QA used API 3017 and a disposable `output/v2-browser-qa.sqlite`; live provider UI used 3018 and another QA database. Development stayed active on frontend 5193/API 3120; an isolated Vite frontend on 5194 deliberately used absent API 3130. The clean-start optimizer permission failure was reproduced and repaired with a workspace dependency reader. Existing unrelated processes were not terminated.
 
 Live local `qwen3:4b` inference and a real browser purchase simulation succeeded. Full technical evaluation: 20/20 scenario gates, 22 calls, with manual narrative limitations and subsequent safeguards documented in QWEN_EVALUATION.md. Hosted DashScope, actual email delivery, Docker build/public hosting, scheduled backups/alerts, OS install dialogs and formal security/accessibility certification remain unverified. Consistent backup restoration and legacy ledger migration were verified only in disposable test environments.
+
+## Source-linked Assistant
+
+### Verify the live public vector index
+
+With `npm run dev` or `npm start`, the server builds and opens an independent, versioned SQLite file under `data/knowledge` by default. Set `FINCHECK_KNOWLEDGE_DIR` to a writable disposable directory for QA. The live encoder is `fincheck-bilingual-tfidf`, a local encoder that combines corpus-weighted word and phrase features with shared Indonesian and English concepts. It uses no model service. SQLite stores document vectors and source metadata. Node computes exact cosine similarity over eligible passages and fuses the resulting rank with keyword rank. Query vectors are ephemeral.
+
+Try “How do I build a cushion when work dries up?” or “Gimana nyiapin uang pegangan saat sepi kerja?” in Assistant. The browser smoke script verifies that both reach OJK's liquidity source.
+
+Run `node --import tsx scripts/evaluate-knowledge.ts --live-index` to compare the live ranker and keyword-only lookup on the same labeled fixture set. With the current index, keyword-only Recall@3 was 85% and the live path achieved 100% across 40 supported prompts. Both abstained on all 12 out-of-scope prompts. These fixtures include paraphrases and saving questions authored alongside the changes, so the results are regression evidence.
+
+### V1 browser and production checks
+
+With Chrome and an installed Playwright module, set PLAYWRIGHT_MODULE and QA_BASE_URL to a disposable local server. Run node scripts/grounded-browser-qa.mjs for private synthetic accounts, or node scripts/v1-demo-browser-qa.mjs for the isolated public demo. Set QA_CHECK_PWA=1 when running against the production build to check the manifest and service-worker cache.
+
+Run the public keyword fixture set with `node --import tsx scripts/evaluate-knowledge.ts --keyword`. `--export` emits a versioned, public source/query artifact for an approved offline experiment. `--vectors <file>` compares keyword, dense cosine and reciprocal rank fusion. Supply JSON containing `corpusVersion`, `model`, and `passages` and `queries` objects mapping IDs to equal-dimension vectors. The evaluator does not fetch or download models. Interpret negative matches separately because the dense benchmark ranks even unsupported queries. The seed set is for smoke evaluation. Human judgments, an independent holdout and supervised participant testing are required before a semantic release.
+
+On 2026-12-09 (Jakarta), keyword retrieval ranked the labeled passage first for 20 of 20 supported prompts (10 per language) and returned no passages for the four out-of-scope prompts. These fixtures were authored alongside the corpus and are useful for regression checks. No dense or hybrid model result is reported.
+
+An expanded 44-prompt regression set adds slang, cross-topic questions, near-miss queries, scam warning signs and inflation. On that same set, the previous corpus/retriever achieved 75% Recall@3 and returned evidence for 8 of 12 out-of-scope prompts. Phrase matching and the expanded corpus improved Recall@3 to 100% and abstained on all 12. These are labeled functional fixtures developed alongside the change.

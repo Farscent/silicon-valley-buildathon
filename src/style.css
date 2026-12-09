@@ -1211,6 +1211,66 @@ legend {
 .copilot-aside p.fine {
   font-size: 0.8125rem;
 }
+.copilot-main form {
+  display: grid;
+  gap: 12px;
+  max-width: 70ch;
+  justify-items: start;
+}
+.copilot-main textarea {
+  width: 100%;
+}
+.copilot-main .consent {
+  margin: 0;
+}
+.copilot-aside .suggestions {
+  display: grid;
+  justify-content: stretch;
+  margin: 12px 0 24px;
+}
+.copilot-aside .suggestions button {
+  text-align: start;
+}
+.copilot-as-of,
+.copilot-sources small {
+  display: block;
+}
+.copilot-sources ol {
+  padding-inline-start: 1.4rem;
+}
+.copilot-sources li,
+.copilot-links {
+  margin-top: 8px;
+}
+.copilot-links {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.copilot-answers:empty,
+.copilot-links:empty {
+  display: none;
+}
+.copilot-answers {
+  margin-top: 24px;
+}
+.copilot-answers sup a {
+  margin-inline-start: 0.25rem;
+  color: #285c48;
+}
+.copilot-answers .verified-result dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  padding-block: 5px;
+}
+.copilot-answers .verified-result dd {
+  margin: 0;
+  text-align: end;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
 .conversation-empty {
   text-align: center;
   padding: 35px 12px;
@@ -2442,7 +2502,7 @@ summary:focus-visible {
   display: grid;
   gap: 8px;
   padding: 12px 16px;
-  border-left: 3px solid #6a907d;
+  border: 1px solid #dce4df;
   background: #eff5f0;
   border-radius: 4px;
 }

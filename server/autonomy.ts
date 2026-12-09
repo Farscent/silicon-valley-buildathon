@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
-import { MAX_MONEY, type Snapshot } from "../shared/finance.ts";
+import { MAX_MONEY, spendingRoom, type Snapshot } from "../shared/finance.ts";
 import { DomainError } from "./domain.ts";
 import { applyDeltas, difference, sum, vector, type Deltas } from "./ledger.ts";
 import { planContext, reservedTotal } from "./obligations.ts";
@@ -38,6 +38,50 @@ export function incomeRecommendation(
     plan: { ...plan, total: amount, ...(covered ? { covered } : {}) },
     context,
     covered,
+  };
+}
+
+export function simulateIncome(
+  db: DatabaseSync,
+  userId: string,
+  state: Snapshot,
+  input: { amount: number; days: number; monthlyEssentials?: number },
+) {
+  const scenario = {
+    ...state,
+    profile: {
+      ...state.profile,
+      monthlyEssentials:
+        input.monthlyEssentials ?? state.profile.monthlyEssentials,
+    },
+  };
+  return incomeRecommendation(db, userId, scenario, input.amount, input.days);
+}
+
+export function simulatePurchase(
+  db: DatabaseSync,
+  userId: string,
+  state: Snapshot,
+  amount: number,
+) {
+  const essentialFundingShortfall = planContext(
+    db,
+    userId,
+    state,
+    0,
+    state.profile.horizonDays,
+  ).plan.shortfall;
+  const availableForPurchase = spendingRoom(
+    state.balances.flexible,
+    essentialFundingShortfall,
+    state.uncovered,
+  );
+  return {
+    cost: amount,
+    availableFlexible: state.balances.flexible,
+    availableForPurchase,
+    essentialFundingShortfall,
+    shortfall: Math.max(0, amount - availableForPurchase),
   };
 }
 

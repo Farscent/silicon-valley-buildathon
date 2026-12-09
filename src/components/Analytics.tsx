@@ -599,7 +599,7 @@ export function Analytics({
               )}
             </section>
             <section className="studio-chart-panel studio-category">
-              <h2>{t("studio.expenseMix")}</h2>
+              <h2>{t("copilot.yearCategories")}</h2>
               {expense ? (
                 <ul>
                   {data.categories.map((row) => (
