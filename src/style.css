@@ -84,7 +84,7 @@ h1 {
   text-wrap: balance;
 }
 h2 {
-  font-size: 1.15rem;
+  font-size: 1.125rem;
   line-height: 1.5;
   letter-spacing: -0.025em;
   margin-bottom: 12px;
@@ -124,7 +124,7 @@ small,
   display: grid;
   place-items: center;
   background: var(--green);
-  border-radius: 12px;
+  border-radius: 16px;
   color: #f0b784;
 }
 .brand .brand-dot {
@@ -135,7 +135,7 @@ small,
   border: 0;
   padding: 13px 20px;
   min-height: 47px;
-  border-radius: 8px;
+  border-radius: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -191,7 +191,7 @@ small,
   place-items: center;
   min-width: 36px;
   min-height: 36px;
-  border-radius: 7px;
+  border-radius: 6px;
 }
 .icon-button:hover {
   background: #e8eee5;
@@ -216,7 +216,7 @@ textarea {
   color: #19382f;
   border: 1px solid #bdcdbf;
   background: #fff;
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 12px 14px;
   min-height: 46px;
   font-size: 1rem;
@@ -248,7 +248,7 @@ input[type="number"] {
   display: flex;
   align-items: center;
   border: 1px solid #bdcdbf;
-  border-radius: 8px;
+  border-radius: 10px;
   background: #fff;
 }
 .money-input > span {
@@ -268,7 +268,7 @@ input[type="number"] {
   display: flex;
   gap: 9px;
   align-items: flex-start;
-  border-radius: 8px;
+  border-radius: 10px;
   background: #fff0e9;
   color: #863c24;
   padding: 14px 16px;
@@ -291,7 +291,7 @@ input[type="number"] {
 .panel {
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 16px;
   padding: 28px;
 }
 .section-title {
@@ -310,7 +310,7 @@ input[type="number"] {
   font-size: 0.75rem;
   line-height: 1.5;
   font-weight: 600;
-  border-radius: 5px;
+  border-radius: 4px;
   background: #edf2eb;
   padding: 5px 9px;
   white-space: nowrap;
@@ -326,7 +326,7 @@ input[type="number"] {
   gap: 12px;
   background: #f3f6f0;
   padding: 16px;
-  border-radius: 8px;
+  border-radius: 10px;
   margin: 0 0 24px;
 }
 .helper svg {
@@ -353,7 +353,7 @@ input[type="number"] {
   display: flex;
   height: 17px;
   gap: 3px;
-  border-radius: 5px;
+  border-radius: 4px;
   overflow: hidden;
   background: #edf1eb;
   margin: 24px 0;
@@ -381,7 +381,7 @@ input[type="number"] {
 .allocation-rows i {
   width: 9px;
   height: 9px;
-  border-radius: 3px;
+  border-radius: 4px;
   display: inline-block;
   flex-shrink: 0;
 }
@@ -627,7 +627,7 @@ progress::-moz-progress-bar {
   gap: 12px;
   text-align: left;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: none;
   color: #52685e;
   font-size: 0.875rem;
@@ -652,7 +652,7 @@ progress::-moz-progress-bar {
   padding: 20px 14px;
   margin: 0 0 24px;
   background: #edf2e7;
-  border-radius: 12px;
+  border-radius: 16px;
 }
 .sidebar-note svg {
   display: block;
@@ -816,7 +816,7 @@ progress::-moz-progress-bar {
   margin-bottom: 15px;
 }
 .reserve-surface h2 {
-  font-size: 1.15rem;
+  font-size: 1.125rem;
   font-weight: 600;
   line-height: 1.6;
 }
@@ -851,7 +851,7 @@ progress::-moz-progress-bar {
   align-items: center;
   gap: 18px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 16px;
   padding: 22px 24px;
   background: #fff;
   margin-top: 18px;
@@ -860,7 +860,7 @@ progress::-moz-progress-bar {
   height: 46px;
   width: 46px;
   flex-shrink: 0;
-  border-radius: 12px;
+  border-radius: 16px;
   background: #f6eadb;
   display: grid;
   place-items: center;
@@ -923,7 +923,7 @@ progress::-moz-progress-bar {
   background: #eaf0e5;
   padding: 25px 28px;
   margin-top: 28px;
-  border-radius: 12px;
+  border-radius: 16px;
 }
 .learning-banner > svg {
   flex-shrink: 0;
@@ -976,7 +976,7 @@ progress::-moz-progress-bar {
   font-size: 0.875rem;
   margin: 25px 0 0;
   background: #f1f5ec;
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 14px;
 }
 .history {
@@ -1065,7 +1065,7 @@ progress::-moz-progress-bar {
 .course-steps a {
   display: block;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: 10px;
   color: #52685e;
   text-decoration: none;
 }
@@ -1092,7 +1092,7 @@ progress::-moz-progress-bar {
   align-items: flex-start;
   padding: 12px;
   border: 1px solid #d9e1d9;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 .course-choice small {
   display: block;
@@ -1116,7 +1116,7 @@ progress::-moz-progress-bar {
   text-align: left;
   background: none;
   border: 0;
-  border-radius: 9px;
+  border-radius: 10px;
   padding: 19px 16px;
   color: #52685e;
   line-height: 1.6;
@@ -1175,7 +1175,7 @@ legend {
   padding: 13px;
   margin-bottom: 10px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 0.875rem;
   line-height: 1.6;
   cursor: pointer;
@@ -1298,7 +1298,7 @@ legend {
 }
 .suggestions button {
   border: 1px solid #c8d6c5;
-  border-radius: 8px;
+  border-radius: 10px;
   background: #f6f8f3;
   font-size: 0.8125rem;
   line-height: 1.6;
@@ -1322,7 +1322,7 @@ legend {
 }
 .assistant-message {
   background: #f0f5eb;
-  border-radius: 12px;
+  border-radius: 16px;
   padding: 20px;
   margin-bottom: 28px;
   line-height: 1.8;
@@ -1349,7 +1349,7 @@ legend {
   font-size: 0.9375rem;
   background: #f1ece3;
   padding: 16px;
-  border-radius: 12px;
+  border-radius: 16px;
   overflow-wrap: anywhere;
 }
 .mobile-menu {
@@ -1825,7 +1825,7 @@ legend {
   align-items: center;
   gap: 3px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 3px;
   background: var(--surface);
   flex-shrink: 0;
@@ -1843,7 +1843,7 @@ legend {
   font-size: 0.8125rem;
   font-weight: 700;
   color: var(--muted);
-  border-radius: 5px;
+  border-radius: 4px;
 }
 .language-switch button[aria-pressed="true"] {
   color: #fff;
@@ -1869,7 +1869,7 @@ legend {
 }
 .lesson-objective {
   background: #eef3e8;
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 16px;
   font-size: 0.875rem;
   color: #3d5b43;
@@ -1917,7 +1917,7 @@ legend {
     background: #fff;
     padding: 10px;
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: 10px;
   }
   .auth-copy h1 br {
     display: initial;
@@ -1951,7 +1951,7 @@ legend {
   margin: 24px 0;
 }
 .ledger-summary dt {
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   color: #52685e;
 }
 .ledger-summary dd {
@@ -1960,7 +1960,7 @@ legend {
   font-variant-numeric: tabular-nums;
 }
 .transaction-date {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   margin: 24px 0 8px;
 }
 .bill-row,
@@ -2015,7 +2015,7 @@ summary:focus-visible {
     gap: 16px;
   }
   .ledger-summary dd {
-    font-size: 0.94rem;
+    font-size: 0.9375rem;
   }
   .history-row > .text-button {
     margin-left: auto;
@@ -2033,7 +2033,7 @@ summary:focus-visible {
   display: flex;
   width: 100%;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 12px;
   text-align: left;
   background: transparent;
@@ -2047,7 +2047,7 @@ summary:focus-visible {
 }
 .lesson-nav small {
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 400;
 }
 .lesson-nav {
@@ -2218,7 +2218,7 @@ summary:focus-visible {
 .ux-breakdown dt span {
   flex: 0 0 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: 4px;
 }
 .ux-allocation-strip {
   min-height: 12px;
@@ -2378,7 +2378,7 @@ summary:focus-visible {
   padding: 4px;
   background: #fff;
   border: 1px solid #dce4df;
-  border-radius: 8px;
+  border-radius: 10px;
   box-shadow: 0 8px 20px #14231a1a;
 }
 .ux-menu button {
@@ -2477,7 +2477,7 @@ summary:focus-visible {
   gap: 4px;
   padding: 4px;
   background: #edf2ef;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 .ux-segment button {
   flex: 1;
@@ -2532,7 +2532,7 @@ summary:focus-visible {
   padding: 12px 16px;
   color: #fff;
   background: #143a2e;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 .ux-sr-only {
   position: absolute;

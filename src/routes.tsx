@@ -14,6 +14,10 @@ const paths = {
   newTransaction: "/transactions/new",
   income: "/plan",
   adjust: "/plan/adjust",
+  limits: "/plan/limits",
+  accounts: "/accounts",
+  newAccount: "/accounts/new",
+  transfer: "/accounts/transfer",
   bills: "/bills",
   newBill: "/bills/new",
   goals: "/goals",
@@ -33,11 +37,14 @@ const exact = new Map<string, Destination>(
 );
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const transaction = new RegExp(`^/transactions/(${uuid})/edit$`);
+const accountPage = new RegExp(`^/accounts/(${uuid})(/edit)?$`);
 const goal = new RegExp(`^/goals/(${uuid})/(edit|contribute|release)$`);
 export function matchRoute(pathname: string): {
   page:
     | Destination
     | "editTransaction"
+    | "accountDetail"
+    | "editAccount"
     | "goalTask"
     | "lesson"
     | "course"
@@ -51,6 +58,12 @@ export function matchRoute(pathname: string): {
   if (name) return { page: name };
   const tx = transaction.exec(path);
   if (tx) return { page: "editTransaction", value: tx[1] };
+  const acct = accountPage.exec(path);
+  if (acct)
+    return {
+      page: acct[2] ? "editAccount" : "accountDetail",
+      value: acct[1],
+    };
   const match = goal.exec(path);
   if (match)
     return {

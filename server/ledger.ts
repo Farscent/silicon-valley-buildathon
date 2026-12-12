@@ -7,6 +7,7 @@ import {
 } from "../shared/finance.ts";
 import { period, today } from "../shared/dates.ts";
 import { DomainError } from "./domain.ts";
+import { accountsConsistent, primaryAccountId } from "./account-store.ts";
 export type Deltas = Record<string, number>;
 export type Transaction = {
   id: string;
@@ -26,6 +27,8 @@ export type Transaction = {
   plan?: Allocation;
   bill_instance_id: string | null;
   reservation_used?: number;
+  /** Where the money physically sits. Null only for zero-sum internal activity. */
+  account_id?: string | null;
 };
 export function vector(state: Snapshot): Deltas {
   return {
@@ -77,7 +80,7 @@ export function insertTransaction(
   transaction: Omit<Transaction, "version" | "voided">,
 ) {
   db.prepare(
-    "INSERT INTO transactions(id,user_id,event_id,kind,amount,description,category,transaction_date,created_at,updated_at,estimated_date,voided,version,deltas,plan,bill_instance_id,reservation_used) VALUES (?,?,?,?,?,?,?,?,?,?,?,0,1,?,?,?,?)",
+    "INSERT INTO transactions(id,user_id,event_id,kind,amount,description,category,transaction_date,created_at,updated_at,estimated_date,voided,version,deltas,plan,bill_instance_id,reservation_used,account_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,0,1,?,?,?,?,?)",
   ).run(
     transaction.id,
     transaction.user_id,
@@ -94,6 +97,7 @@ export function insertTransaction(
     transaction.plan ? JSON.stringify(transaction.plan) : null,
     transaction.bill_instance_id,
     transaction.reservation_used ?? 0,
+    transaction.account_id ?? null,
   );
 }
 export function transactions(db: DatabaseSync, userId: string): Transaction[] {
@@ -126,6 +130,12 @@ export function migrateLedger(db: DatabaseSync) {
     db.exec(
       "ALTER TABLE transactions ADD COLUMN reservation_used INTEGER NOT NULL DEFAULT 0",
     );
+  if (
+    !(
+      db.prepare("PRAGMA table_info(transactions)").all() as { name: string }[]
+    ).some((column) => column.name === "account_id")
+  )
+    db.exec("ALTER TABLE transactions ADD COLUMN account_id TEXT");
   db.exec("BEGIN IMMEDIATE");
   try {
     for (const account of db
@@ -249,6 +259,7 @@ export function recordFinancialCommand(
       "allocation",
       "goal-funds",
       "goal-status",
+      "account-open",
     ].includes(kind)
   )
     return;
@@ -259,7 +270,7 @@ export function recordFinancialCommand(
       ? "income"
       : kind === "movement"
         ? "expense"
-        : kind !== "profile"
+        : kind !== "profile" && kind !== "account-open"
           ? "transfer"
           : "adjustment";
   const transactionDate = body.transactionDate ?? today();
@@ -297,6 +308,8 @@ export function recordFinancialCommand(
     plan: payload.plan,
     bill_instance_id: body.billInstanceId ?? null,
     reservation_used: payload.reservationUsed ?? 0,
+    account_id:
+      payload.accountId ?? (total !== 0 ? primaryAccountId(db, userId) : null),
   });
 }
 export function monthlySummary(
@@ -416,5 +429,7 @@ export function assertLedger(
     for (const [key, n] of Object.entries(row.deltas))
       net[key] = (net[key] ?? 0) + n;
   if (Object.keys(difference(vector(state), net)).length)
+    throw new DomainError("LEDGER_MISMATCH", 409);
+  if (!accountsConsistent(db, userId))
     throw new DomainError("LEDGER_MISMATCH", 409);
 }

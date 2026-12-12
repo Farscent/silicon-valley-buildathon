@@ -35,7 +35,7 @@
   --s-shadow: #22271d14;
   --s-focus: #187b5d;
   --s-font: "Plus Jakarta Sans", sans-serif;
-  --s-radius: 18px;
+  --s-radius: 16px;
   --s-gap: 16px;
 }
 html,
@@ -123,9 +123,9 @@ body {
   padding: 8px 12px;
   background: transparent;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   text-align: start;
-  font-size: 0.83rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 .studio-rail svg {
@@ -173,9 +173,9 @@ body {
   color: var(--s-muted);
   text-decoration: none;
   padding: 8px 16px;
-  border-radius: 24px;
+  border-radius: 22px;
   white-space: nowrap;
-  font-size: 0.79rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 .studio-topbar nav a:hover {
@@ -204,7 +204,7 @@ body {
   background: var(--s-apricot);
   color: var(--s-cocoa);
   text-decoration: none;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 .studio-shell .main-content {
@@ -237,7 +237,7 @@ body {
   gap: 8px;
   padding-block: 4px 12px;
   color: var(--s-muted);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   text-decoration: none;
 }
 .studio-back:hover,
@@ -275,7 +275,7 @@ body {
 }
 .studio-shell .button,
 .studio-public .button {
-  border-radius: 9px;
+  border-radius: 10px;
   text-decoration: none;
   min-height: 44px;
 }
@@ -327,14 +327,14 @@ body {
   gap: 12px;
 }
 .studio-shell .studio-balance-top h2 {
-  font-size: 0.94rem;
+  font-size: 0.9375rem;
   margin: 0;
   color: inherit;
 }
 .studio-balance p {
   margin: 0;
   color: var(--s-cream);
-  font-size: 0.83rem;
+  font-size: 0.8125rem;
 }
 .studio-money-display {
   display: block;
@@ -367,7 +367,7 @@ body {
   padding-top: 16px;
 }
 .studio-month-cash > span {
-  font-size: 0.77rem;
+  font-size: 0.75rem;
   color: var(--s-cream);
 }
 .studio-month-cash dl {
@@ -379,25 +379,25 @@ body {
 .studio-month-cash dl > div {
   padding: 8px 12px;
   background: var(--s-raised);
-  border-radius: 8px;
+  border-radius: 10px;
   min-width: 0;
 }
 .studio-month-cash dt {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.77rem;
+  font-size: 0.75rem;
   color: var(--s-cream);
 }
 .studio-month-cash dd {
   margin: 0;
-  font-size: 0.94rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 .studio-spend details {
   margin: 0 0 16px;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--s-cocoa);
 }
 .studio-spend details summary {
@@ -414,7 +414,7 @@ body {
   gap: 8px;
   color: var(--s-forest-deep);
   text-decoration: none;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 .studio-recent ul,
@@ -442,7 +442,7 @@ body {
 }
 .studio-recent li b {
   text-align: end;
-  font-size: 0.87rem;
+  font-size: 0.875rem;
 }
 .studio-entry-icon {
   display: grid;
@@ -466,7 +466,7 @@ body {
 }
 .studio-shell .ux-history .ux-totals {
   background: var(--s-fog);
-  border-radius: 12px;
+  border-radius: 16px;
   padding: 16px;
   border: 0;
   margin-block: 16px 0;
@@ -490,8 +490,8 @@ body {
   color: var(--s-muted);
   font-weight: 600;
   padding: 8px 12px;
-  border-radius: 8px;
-  font-size: 0.79rem;
+  border-radius: 10px;
+  font-size: 0.8125rem;
   margin: 0;
 }
 .studio-shell .ux-entry > div {
@@ -544,7 +544,7 @@ body {
   color: var(--s-muted);
   text-decoration: none;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 .studio-shell .lesson-nav a:hover,
 .studio-shell .lesson-nav a.selected {
@@ -618,13 +618,13 @@ body {
 }
 .studio-chart-key {
   color: var(--s-chart-muted);
-  font-size: 0.83rem;
+  font-size: 0.8125rem;
 }
 .studio-chart-key i {
   display: block;
   width: 9px;
   height: 9px;
-  border-radius: 3px;
+  border-radius: 4px;
 }
 .studio-analytics .income {
   background: var(--s-chart-income);
@@ -634,7 +634,7 @@ body {
 }
 .studio-year {
   color: var(--s-chart-muted);
-  font-size: 0.83rem;
+  font-size: 0.8125rem;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -643,7 +643,7 @@ body {
   color: var(--s-white);
   background: var(--s-chart);
   border: 1px solid var(--s-field-edge);
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 8px 12px;
   min-height: 44px;
 }
@@ -659,7 +659,7 @@ body {
   color: var(--s-white);
   background: var(--s-chart);
   border: 1px solid var(--s-chart-line);
-  border-radius: 14px;
+  border-radius: 16px;
   padding: 20px;
   min-width: 0;
 }
@@ -771,7 +771,7 @@ body {
   gap: 8px;
   flex-wrap: wrap;
   justify-content: space-between;
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 .studio-shell .studio-category progress {
   accent-color: var(--s-chart-expense);
@@ -802,11 +802,11 @@ body {
 .studio-public-demo {
   text-decoration: none;
   color: var(--s-ink);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 .studio-public-demo {
   padding: 8px;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 .studio-public h1 {
   margin-bottom: 12px;
@@ -837,7 +837,7 @@ body {
 }
 .studio-sample {
   background: var(--s-white);
-  border-radius: 20px;
+  border-radius: 22px;
   overflow: hidden;
   box-shadow: 0 16px 44px var(--s-shadow);
 }
@@ -852,7 +852,7 @@ body {
 .studio-sample-top p {
   margin: 0;
   color: inherit;
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
 }
 .studio-sample-top strong {
   grid-column: 1/-1;
@@ -899,7 +899,7 @@ body {
 .studio-public-foot p {
   margin: 0;
   color: var(--s-muted);
-  font-size: 0.83rem;
+  font-size: 0.8125rem;
 }
 .studio-auth-grid {
   max-width: 960px;
@@ -985,7 +985,7 @@ body {
     grid-template-columns: 172px minmax(0, 1fr);
   }
   .studio-rail :is(nav, .studio-rail-bottom) :is(a, button) {
-    font-size: 0.76rem;
+    font-size: 0.75rem;
   }
 }
 @media (max-width: 800px) {
@@ -1079,7 +1079,7 @@ body {
     grid-template-columns: 30px minmax(0, 1fr);
   }
   .studio-shell .ux-entry > span {
-    font-size: 0.81rem;
+    font-size: 0.8125rem;
   }
   .studio-shell .ux-entry .studio-entry-icon {
     inline-size: 30px;
@@ -1108,7 +1108,7 @@ body {
     visibility: hidden;
   }
   .studio-bar-button small {
-    font-size: 0.67rem;
+    font-size: 0.6875rem;
     color: var(--s-white);
   }
   .studio-sample-top,

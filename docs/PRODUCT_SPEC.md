@@ -30,6 +30,15 @@ Help everyday Indonesians translate financial access into decisions, emergency p
 - Settings update the profile and planning assumptions, export user data, and support logout.
 - Installable manifest and icons; public app shell available offline after a visit. Offline writes and AI calls are disabled; sensitive responses are never cached by the service worker.
 
+## Accounts, cards and spending views
+
+- **Accounts.** Cash, savings, debit and credit-card accounts. A default cash account always exists and starts empty. Each income, expense and opening balance records the account it used (Add transaction has an account picker). Accounts can be edited, archived once empty, and restored. Net worth is account balances minus card debt, based on records, not a bank balance.
+- **Credit cards.** Limit, statement day and due day, debt carried in before tracking (counts in net worth, not in plan funds), remaining limit and next due date. A purchase counts as spending when recorded. Paying a card from another account lowers the debt and the source balance and is not new spending; overpaying is rejected.
+- **Moving money.** Transfers between accounts and card payments change where money sits, never the plan pots, and can be deleted.
+- **Spending views.** Analytics shows the selected month's spending by category as a donut, a daily calendar, today / daily average / comparison with the same days last month, optionally per account.
+- **Spending limits.** Optional limits per expense category, set on their own page. Pace compares spending with an even daily rate and reads "on pace", "ahead of pace" or "over the limit". Limits are reminders and never block a record. Home also shows safe-to-spend per remaining day.
+- **Bills.** The Bills page keeps funding and payment status, now led by a left-to-pay summary and status pills. Bill options were removed from Add transaction and from Home; a bill payment still records the account it was paid from.
+
 ## Non-goals
 
 Payments, bank aggregation, credit scoring, regulated individualized investment advice, fabricated impact metrics, and automatic financial transactions.

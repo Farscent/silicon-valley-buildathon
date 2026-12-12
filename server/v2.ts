@@ -24,6 +24,7 @@ import {
   restoreExpense,
   reverseIncome,
 } from "./autonomy.ts";
+import { findAccount, resolveAccount } from "./account-store.ts";
 import {
   bills,
   instance,
@@ -83,6 +84,7 @@ const edit = z
     kind: z.enum(["income", "expense"]).optional(),
     envelope: fundingCategory.optional(),
     goalId: id.optional(),
+    accountId: id.optional(),
     days: z.number().int().min(1).max(365).optional(),
     void: z.boolean().default(false),
     adaptive: z.boolean().optional(),
@@ -139,8 +141,22 @@ export function installV2(
       (old.kind === "expense" &&
         input.envelope &&
         nextEnvelope !== oldEnvelope);
+    // Where money sits can change without touching the pots.
+    let accountId = old.account_id ?? null;
+    if (["income", "expense"].includes(kind)) {
+      const purpose = kind === "income" ? "income" : "expense";
+      if (input.accountId && input.accountId !== accountId)
+        accountId = resolveAccount(db, userId, input.accountId, purpose);
+      else if (
+        purpose === "income" &&
+        accountId &&
+        findAccount(db, userId, accountId)?.kind === "credit"
+      )
+        throw new DomainError("CARD_NO_INCOME", 400);
+    }
     let next = {
       ...old,
+      account_id: accountId,
       description: input.description,
       transaction_date: input.transactionDate,
       category: input.category,
@@ -311,7 +327,7 @@ export function installV2(
         bill_instance_id: null,
       });
     db.prepare(
-      "UPDATE transactions SET kind=?,amount=?,description=?,category=?,transaction_date=?,updated_at=?,estimated_date=0,version=?,voided=?,deltas=?,plan=?,reservation_used=?,bill_instance_id=? WHERE id=? AND user_id=?",
+      "UPDATE transactions SET kind=?,amount=?,description=?,category=?,transaction_date=?,updated_at=?,estimated_date=0,version=?,voided=?,deltas=?,plan=?,reservation_used=?,bill_instance_id=?,account_id=? WHERE id=? AND user_id=?",
     ).run(
       next.kind,
       next.amount,
@@ -325,6 +341,7 @@ export function installV2(
       next.plan ? JSON.stringify(next.plan) : null,
       next.reservation_used ?? 0,
       next.bill_instance_id,
+      next.account_id ?? null,
       old.id,
       userId,
     );

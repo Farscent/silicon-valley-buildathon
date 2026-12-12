@@ -35,6 +35,7 @@ import {
   CalendarDays,
   ArrowUpRight,
   ArrowLeft,
+  WalletCards,
 } from "lucide-react";
 import {
   allocate,
@@ -73,6 +74,13 @@ import { AccountRecovery } from "./components/AccountRecovery";
 import { EducationV2 } from "./components/EducationV2";
 import { CourseView, LearnLibrary } from "./components/Learn";
 import { BillForm, BillsV2 } from "./components/BillsV2";
+import { LimitsForm } from "./components/Spending";
+import {
+  AccountDetail,
+  AccountForm,
+  AccountsPage,
+  TransferForm,
+} from "./components/Accounts";
 import { today } from "../shared/dates";
 import {
   Link,
@@ -126,6 +134,7 @@ const nav = () =>
   [
     { id: "overview", label: t("ui.home"), icon: LayoutDashboard },
     { id: "spending", label: t("ui.transactions"), icon: ReceiptText },
+    { id: "accounts", label: t("acct.title"), icon: WalletCards },
     { id: "income", label: t("ui.financial_plan"), icon: Wallet },
     { id: "goals", label: t("ui.financial_goals"), icon: Target },
     {
@@ -1446,7 +1455,18 @@ export default function App() {
             ? "/assistant"
             : page === "newBill"
               ? billReturn
-              : undefined;
+              : page === "newAccount" || page === "transfer"
+                ? nextDestination(search.get("from"), "/accounts")
+                : page === "editAccount"
+                  ? nextDestination(
+                      search.get("from"),
+                      `/accounts/${route.value}`,
+                    )
+                  : page === "accountDetail"
+                    ? "/accounts"
+                    : page === "limits"
+                      ? nextDestination(search.get("from"), "/plan")
+                      : undefined;
   let redirect: string | undefined;
   if (recoveryLink && page !== "recover")
     redirect = `/recover${location.search}`;
@@ -1628,6 +1648,12 @@ export default function App() {
           : "ux.editGoal",
     ),
     adjust: t("ux.adjustAllocation"),
+    limits: t("acct.limitsTitle"),
+    accounts: t("acct.title"),
+    newAccount: t("acct.newTitle"),
+    editAccount: t("acct.editTitle"),
+    accountDetail: t("acct.detailTitle"),
+    transfer: t(search.get("to") ? "acct.payCardTitle" : "acct.transferTitle"),
     bills: t("ux.upcomingBills"),
     newBill: t("v2.addBill"),
     analytics: t("studio.analytics"),
@@ -1736,15 +1762,20 @@ export default function App() {
       ? "spending"
       : page === "goalTask" || page === "newGoal"
         ? "goals"
-        : page === "adjust"
+        : page === "adjust" || page === "limits"
           ? "income"
-          : page === "lesson" || page === "course"
-            ? "learn"
-            : page === "simulation"
-              ? "copilot"
-              : page === "newBill"
-                ? "bills"
-                : page;
+          : page === "newAccount" ||
+              page === "editAccount" ||
+              page === "accountDetail" ||
+              page === "transfer"
+            ? "accounts"
+            : page === "lesson" || page === "course"
+              ? "learn"
+              : page === "simulation"
+                ? "copilot"
+                : page === "newBill"
+                  ? "bills"
+                  : page;
   const addTransaction = () =>
     navigate(`/transactions/new?from=${encodeURIComponent(address)}`);
   const finishTransaction = () => {
@@ -1828,7 +1859,12 @@ export default function App() {
                   items: [
                     ...nav()
                       .filter((n) =>
-                        ["overview", "spending", "analytics"].includes(n.id),
+                        [
+                          "overview",
+                          "spending",
+                          "accounts",
+                          "analytics",
+                        ].includes(n.id),
                       )
                       .map((n) => ({
                         label: n.label,
@@ -2032,7 +2068,6 @@ export default function App() {
                   offline={offline}
                   onAdd={addTransaction}
                   onPlan={() => go("income")}
-                  onBills={() => go("bills")}
                   onGoals={() => go("goals")}
                   onLearn={learn}
                   onAssistant={() => go("copilot")}
@@ -2127,6 +2162,63 @@ export default function App() {
                 }}
               />
             )}
+            {page === "limits" && (
+              <LimitsForm
+                revision={state.revision}
+                origin={originOfTask ?? "/plan"}
+                done={() => {
+                  returnTo(originOfTask ?? "/plan");
+                  setToast("spend.limitsSaved");
+                }}
+              />
+            )}
+            {page === "accounts" && (
+              <AccountsPage state={state} offline={offline} />
+            )}
+            {page === "accountDetail" && (
+              <AccountDetail
+                id={route.value!}
+                state={state}
+                refresh={refresh}
+                offline={offline}
+              />
+            )}
+            {page === "newAccount" && (
+              <AccountForm
+                origin={originOfTask ?? "/accounts"}
+                state={state}
+                refresh={refresh}
+                done={() => {
+                  returnTo(originOfTask ?? "/accounts");
+                  setToast("acct.saved");
+                }}
+              />
+            )}
+            {page === "editAccount" && (
+              <AccountForm
+                id={route.value}
+                origin={originOfTask ?? "/accounts"}
+                state={state}
+                refresh={refresh}
+                done={() => {
+                  returnTo(originOfTask ?? "/accounts");
+                  setToast("acct.saved");
+                }}
+              />
+            )}
+            {page === "transfer" && (
+              <TransferForm
+                state={state}
+                source={search.get("source")}
+                target={search.get("to")}
+                origin={originOfTask ?? "/accounts"}
+                refresh={refresh}
+                done={() => {
+                  returnTo(originOfTask ?? "/accounts");
+                  setToast("acct.transferred");
+                }}
+              />
+            )}
             {page === "analytics" && (
               <Analytics
                 revision={state.revision}
@@ -2152,6 +2244,7 @@ export default function App() {
                 initialKind={
                   search.get("type") === "income" ? "income" : "expense"
                 }
+                initialAccount={search.get("account") ?? undefined}
                 refresh={refresh}
                 close={() => returnTo(from)}
                 done={finishTransaction}
@@ -2316,7 +2409,7 @@ export default function App() {
         <Link
           href="/more"
           aria-current={
-            !["overview", "spending", "income", "goals"].includes(highlight)
+            !["overview", "spending", "accounts", "income"].includes(highlight)
               ? "page"
               : undefined
           }

@@ -13,6 +13,7 @@ export const helpTopics = [
   "plan",
   "goals",
   "bills",
+  "accounts",
   "analytics",
   "learn",
   "assistant",
@@ -102,6 +103,12 @@ export function replyLocale(question: string, locale: Locale): Locale {
 function helpTopic(question: string) {
   if (/\b(learn|lesson|lessons|course|belajar|materi|kursus)\b/i.test(question))
     return "learn";
+  if (
+    /\b(account|accounts|akun|credit card|kartu kredit|debit|net worth|kekayaan bersih|rekening)\b/i.test(
+      question,
+    )
+  )
+    return "accounts";
   if (/\b(bill|bills|tagihan)\b/i.test(question)) return "bills";
   if (/\b(analytics|analitik|laporan)\b/i.test(question)) return "analytics";
   if (/\b(goal|goals|tujuan|target tabungan)\b/i.test(question)) return "goals";

@@ -15,6 +15,8 @@ import { t, getLocale } from "../i18n";
 import { formatDate } from "../../shared/locale";
 import { today } from "../../shared/dates";
 import { Link } from "../routes";
+import { AccountsGlance } from "./Accounts";
+import { LimitsPanel, useLimits } from "./Spending";
 import {
   DashboardCashflow,
   RecentTransactions,
@@ -140,7 +142,6 @@ export function HomeView({
   offline,
   onAdd,
   onPlan,
-  onBills,
   onGoals,
   onLearn,
   onAssistant,
@@ -149,13 +150,13 @@ export function HomeView({
   offline: boolean;
   onAdd: () => void;
   onPlan: () => void;
-  onBills: () => void;
   onGoals: () => void;
   onLearn: (id: string) => void;
   onAssistant: () => void;
 }) {
   const { data, error } = useAllocation(state);
   const cash = useCashFlow(state.revision);
+  const limits = useLimits(state.revision);
   const [insights, setInsights] = useState<FinancialInsight[]>([]);
   useEffect(() => {
     let current = true;
@@ -240,6 +241,16 @@ export function HomeView({
               </span>
               <span>{t("copilot.spendable")}</span>
               <strong>{money(state.safeToSpend)}</strong>
+              {limits.data &&
+                limits.data.daily.safe > 0 &&
+                limits.data.daily.daysLeft > 0 && (
+                  <small>
+                    {t("spend.perDay", {
+                      amount: money(limits.data.daily.perDay),
+                      count: limits.data.daily.daysLeft,
+                    })}
+                  </small>
+                )}
             </div>
           </div>
           <details className="finance-safe-help">
@@ -263,7 +274,7 @@ export function HomeView({
                 <Link className="text-button" href={insight.action}>
                   {t(
                     {
-                      "/bills": "v2.bills",
+                      "/accounts": "acct.title",
                       "/transactions": "ui.transactions",
                       "/settings": "ui.settings",
                       "/plan": "ui.financial_plan",
@@ -325,15 +336,7 @@ export function HomeView({
             {t("ux.emergencyLesson")}
           </button>
         </Card>
-        <section className="panel">
-          <div className="ux-row">
-            <h2>{t("ux.upcomingBills")}</h2>
-            <button className="text-button" onClick={onBills}>
-              {t("studio.manageBills")}
-            </button>
-          </div>
-          <BillList data={data} error={error} />
-        </section>
+        <AccountsGlance revision={state.revision} />
         <section className="panel" data-guide="goals">
           <div className="ux-row">
             <h2>{t("ui.financial_goals")}</h2>
@@ -413,6 +416,7 @@ export function PlanView({
         <Shortfall state={state} />
         <VError error={error} />
       </section>
+      <LimitsPanel revision={state.revision} />
       <section className="panel">
         <div className="ux-row">
           <h2>{t("ux.upcomingBills")}</h2>

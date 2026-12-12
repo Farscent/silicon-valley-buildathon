@@ -144,7 +144,7 @@ test("demo workspaces isolate writes, supported follow-ups, sessions and reset",
         await ask(two, "Berapa pengeluaran makan saya bulan ini?")
       ).data.unknowns.includes("emptyRange"),
     );
-    assert.equal((await request("/insights", two)).data[0].kind, "unfunded");
+    assert.equal((await request("/insights", two)).data[0].kind, "cardDue");
     assert.equal(
       (await ask(two, "What is deposit insurance?", false)).data.sources[0].id,
       "lps-3t-overview",

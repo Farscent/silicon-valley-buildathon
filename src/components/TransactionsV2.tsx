@@ -17,6 +17,8 @@ import {
   type Allocation,
 } from "../../shared/finance";
 import type { Transaction } from "../../server/ledger";
+import { isCredit } from "../../shared/accounts";
+import { AccountPicker, accountName, useAccounts } from "./account-ui";
 import {
   Actions,
   Amount,
@@ -129,6 +131,13 @@ export function TransactionsV2({
 }) {
   const locale = useLocale();
   const historyPanel = useRef<HTMLElement>(null);
+  const accountList = useAccounts(state.revision).data;
+  const accountLabel = (row: Transaction) =>
+    accountList && accountList.accounts.length > 1
+      ? accountList.accounts.find(
+          (a) => a.id === (row.account_id ?? accountList.primaryId),
+        )
+      : undefined;
   const month =
     monthQuery && /^(19\d\d|20\d\d|2100)-(0[1-9]|1[0-2])$/.test(monthQuery)
       ? monthQuery
@@ -285,6 +294,9 @@ export function TransactionsV2({
                         </strong>
                         <small>
                           {t(`v2.${row.category}`)}
+                          {accountLabel(row)
+                            ? ` · ${accountName(accountLabel(row)!)}`
+                            : ""}
                           {row.estimated_date ? ` · ${t("v2.estimated")}` : ""}
                         </small>
                       </div>
@@ -523,6 +535,7 @@ export function TransactionSheet({
   state,
   edit,
   initialKind = "expense",
+  initialAccount,
   refresh,
   close,
   done,
@@ -532,6 +545,7 @@ export function TransactionSheet({
   state: LiveState;
   edit?: Transaction;
   initialKind?: "income" | "expense";
+  initialAccount?: string;
   refresh: () => Promise<void>;
   close: () => void;
   done: () => void;
@@ -563,6 +577,16 @@ export function TransactionSheet({
     [alloc, setAlloc] = useState<Record<string, number>>({}),
     [custom, setCustom] = useState(false);
   const { busy, error, run, write, setError } = useWrite(refresh, done);
+  const accounts = useAccounts(state.revision).data;
+  const [chosen, setChosen] = useState(
+    edit?.account_id ?? initialAccount ?? "",
+  );
+  // A card can pay for things but never receives income.
+  const selected = accounts?.accounts.find((a) => a.id === chosen);
+  const accountId =
+    selected && !(kind === "income" && isCredit(selected))
+      ? selected.id
+      : (accounts?.primaryId ?? "");
   const funding = override || suggested(category),
     linked = !!edit?.bill_instance_id;
   const protectedSource =
@@ -620,6 +644,7 @@ export function TransactionSheet({
           description,
           category,
           transactionDate: date,
+          ...(accountId && accountId !== edit.account_id ? { accountId } : {}),
           ...(kind === "expense" && !linked && changesFunding
             ? fundingBody
             : {}),
@@ -663,6 +688,7 @@ export function TransactionSheet({
           revision: income.revision,
           allocations: alloc,
           acknowledge: accept,
+          ...(accountId ? { accountId } : {}),
         });
       } else {
         const p =
@@ -683,6 +709,7 @@ export function TransactionSheet({
           adaptive: true,
           approveProtected: protectedOK,
           acceptUncovered: accept,
+          ...(accountId ? { accountId } : {}),
         });
       }
     });
@@ -774,48 +801,75 @@ export function TransactionSheet({
                 }}
               />
             </VField>
+            {accounts &&
+              accounts.accounts.some(
+                (x) => !x.archived || x.id === accountId,
+              ) && (
+                <AccountPicker
+                  accounts={accounts.accounts}
+                  value={accountId}
+                  purpose={kind}
+                  onChange={(id) => {
+                    setChosen(id);
+                    clear();
+                  }}
+                />
+              )}
             {kind === "expense" && !linked && (
               <>
-                <VField label="funding">
-                  <select
-                    value={override}
-                    onChange={(e) => {
-                      setOverride(e.target.value);
-                      setProtectedOK(false);
-                      clear();
-                    }}
-                  >
-                    <option value="">
-                      {t("ux.suggestedFunding", {
-                        name: allocLabel(suggested(category), state),
+                <details
+                  className="acct-counts"
+                  open={protectedSource || !!override}
+                >
+                  <summary>
+                    <span>
+                      {t("acct.countsAgainst", {
+                        name: allocLabel(funding, state),
                       })}
-                    </option>
-                    {fundingKeys.map((k) => (
-                      <option key={k} value={k}>
-                        {allocLabel(k, state)} ·{" "}
-                        {money(
-                          state.balances[k as keyof LiveState["balances"]] ?? 0,
-                        )}
+                    </span>
+                    <span className="acct-counts-change">
+                      {t("acct.change")}
+                    </span>
+                  </summary>
+                  <VField label="funding">
+                    <select
+                      value={override}
+                      onChange={(e) => {
+                        setOverride(e.target.value);
+                        setProtectedOK(false);
+                        clear();
+                      }}
+                    >
+                      <option value="">
+                        {t("ux.suggestedFunding", {
+                          name: allocLabel(suggested(category), state),
+                        })}
                       </option>
-                    ))}
-                    {state.goals
-                      .filter((g) => eligibleGoal(g.id))
-                      .map((g) => (
-                        <option key={g.id} value={`goal:${g.id}`}>
-                          {g.name} · {money(g.saved)}
+                      {fundingKeys.map((k) => (
+                        <option key={k} value={k}>
+                          {allocLabel(k, state)} ·{" "}
+                          {money(
+                            state.balances[k as keyof LiveState["balances"]] ??
+                              0,
+                          )}
                         </option>
                       ))}
-                    {!!override.startsWith("goal:") &&
-                      !eligibleGoal(override.slice(5)) && (
-                        <option value={override}>
-                          {allocLabel(override, state)}
-                        </option>
-                      )}
-                  </select>
-                </VField>
-                <details className="fine">
-                  <summary>{t("ux.fundingHelp")}</summary>
-                  <p>{t("ux.fundingExplanation")}</p>
+                      {state.goals
+                        .filter((g) => eligibleGoal(g.id))
+                        .map((g) => (
+                          <option key={g.id} value={`goal:${g.id}`}>
+                            {g.name} · {money(g.saved)}
+                          </option>
+                        ))}
+                      {!!override.startsWith("goal:") &&
+                        !eligibleGoal(override.slice(5)) && (
+                          <option value={override}>
+                            {allocLabel(override, state)}
+                          </option>
+                        )}
+                    </select>
+                  </VField>
+                  <p className="fine">{t("ux.fundingExplanation")}</p>
                 </details>
                 {protectedSource && changesFunding && (
                   <label className="consent">

@@ -1,6 +1,6 @@
 export type FinancialInsight = {
   kind:
-    | "unfunded"
+    | "cardDue"
     | "negative"
     | "essentials"
     | "emergency"
@@ -10,7 +10,7 @@ export type FinancialInsight = {
     | "positive";
   amount?: number;
   action:
-    | "/bills"
+    | "/accounts"
     | "/transactions"
     | "/settings"
     | "/plan"

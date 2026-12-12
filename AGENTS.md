@@ -7,6 +7,7 @@ Before changing the product, run and inspect the existing MVP with a disposable 
 - Keep the four user-provided design references integral. Their implementation roles are in [DESIGN.md](DESIGN.md). Use Taste Skill, Hallmark and Unslop when redesigning; review authenticated and public pages at real desktop and mobile sizes.
 - Preserve addressable pages, safe sign-in redirects, and browser Back/Forward. Keep financial task forms on their own routes; use dialogs only for short confirmations and contextual interactions.
 - One Add transaction flow, dated monthly history, and direct Edit/Delete actions. Hide filters and manual internal transfer controls from primary workflows. Show extra review only for consequential changes.
+- Add transaction asks which **account** was used (cash, savings, debit, credit card). The plan pot an expense counts against is suggested from its category and sits in a collapsed "Counts against" line; emergency and goal funds still need explicit approval. Moving money between accounts and paying a card live only on the Accounts pages. Spending limits are reminders and never block a record.
 - Recommend allocations; do not enforce the recommended split. Users can customize, leave funds unallocated, edit and manage goals, and explicitly approve using protected savings. Record actual overspending with a disclosed uncovered amount rather than inventing funding.
 - Goal deletion releases its balance to unallocated funds and preserves historical records. Archiving keeps savings reserved. Walkthroughs and skippable onboarding are replayable without resetting financial or learning data.
 - Prefer plain bilingual terms, accessible dialogs and immediate balance refresh. Preserve curated, sourced lessons, including accurate product guidance.
@@ -17,6 +18,7 @@ Before changing the product, run and inspect the existing MVP with a disposable 
 - Essential obligations, including minimum debt payments, are first in recommendations. Explicit reservations remain protected. Explain essential shortfalls and let users choose a valid split; never promise budgeting can fix insufficient income.
 - Existing envelope balances reduce funding needs. Record one income event and its allocations atomically. Repeated confirmation must be idempotent.
 - Each persisted financial resource belongs to a user. Derive ownership from the session, never a client-supplied user ID.
+- Accounts say where money sits; pots say what it is for. Every income, expense and opening balance belongs to one account (`transactions.account_id`; unassigned history belongs to the user's default account). The sum of account movements must equal recorded funds. Transfers and card payments move money between accounts and never change a pot or count as spending. A credit-card purchase counts as spending when recorded; card debt carried in before tracking (`opening_owed`) affects net worth only. Income cannot be received by a credit card. Accounts with a balance cannot be archived and a user always keeps one cash, savings or debit account.
 
 ## Security and privacy
 - Secrets remain on the server and out of source control, logs, responses, and service-worker caches.
@@ -54,4 +56,4 @@ Preserve the distinction between accounts and people, deposits and wealth, surve
 - Evaluation must use synthetic accounts, preserve known failures and report measured results honestly.
 - Back up existing persistent databases before a new migration. Restore tests use disposable paths only. Keep public deployment single-origin and persistent; do not claim external operations are live without evidence.
 
-- Breaking API changes must update the shared API contract version. Keep public recovery availability before session enforcement, never expose reset tokens through an unauthenticated HTTP endpoint, and supervise development API reloads without orphaning backend processes. Local recovery links are filesystem-admin operations only.
+- API contract v5 adds accounts, transfers, category limits and the spending summary. Breaking API changes must update the shared API contract version. Keep public recovery availability before session enforcement, never expose reset tokens through an unauthenticated HTTP endpoint, and supervise development API reloads without orphaning backend processes. Local recovery links are filesystem-admin operations only.

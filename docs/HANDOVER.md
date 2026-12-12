@@ -4,6 +4,10 @@
 
 Repository branch `RAGversion`, based on `dev` at `547140e`. FinCheck V1 has been verified locally with the isolated demo. Public deployment requires an approved HTTPS host with durable storage.
 
+## Accounts sprint (December 2026)
+
+Accounts, credit cards, category limits, spending views, a Worthful-referenced UI pass and a design token layer were added on `uiux`. The full change list, decisions, verification and open questions are in [SPRINT_ACCOUNTS.md](SPRINT_ACCOUNTS.md). API contract is now v5.
+
 ## Run and try it
 
 Use Node.js 22.15 or newer. Stop any running FinCheck dev server before reinstalling dependencies on Windows.

@@ -32,3 +32,23 @@ test("routed sign-in returns to valid private paths and ignores unsafe or circul
   }
   assert.equal(matchRoute("/transactions/not-a-record/edit").page, "missing");
 });
+test("account pages are addressable and only match real account ids", () => {
+  const id = "0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d";
+  assert.equal(matchRoute("/accounts").page, "accounts");
+  assert.equal(matchRoute("/accounts/new").page, "newAccount");
+  assert.equal(matchRoute("/accounts/transfer").page, "transfer");
+  assert.equal(matchRoute("/plan/limits").page, "limits");
+  assert.deepEqual(matchRoute(`/accounts/${id}`), {
+    page: "accountDetail",
+    value: id,
+  });
+  assert.deepEqual(matchRoute(`/accounts/${id}/edit`), {
+    page: "editAccount",
+    value: id,
+  });
+  assert.equal(matchRoute("/accounts/not-an-id").page, "missing");
+  assert.equal(
+    nextDestination(`/accounts/${id}?month=2026-11`),
+    `/accounts/${id}?month=2026-11`,
+  );
+});

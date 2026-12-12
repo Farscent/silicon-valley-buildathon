@@ -1,9 +1,10 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { Snapshot } from "../shared/finance.ts";
 import type { FinancialInsight } from "../shared/insights.ts";
-import { addDays, period, today } from "../shared/dates.ts";
+import { period, today } from "../shared/dates.ts";
+import { cardDue, accountFigures, isCredit } from "../shared/accounts.ts";
+import { accountMovements, listAccounts } from "./account-store.ts";
 import { monthlySummary } from "./ledger.ts";
-import { bills } from "./obligations.ts";
 
 export function financialInsights(
   db: DatabaseSync,
@@ -13,10 +14,15 @@ export function financialInsights(
   const date = today();
   const month = date.slice(0, 7);
   const current = monthlySummary(db, user, month);
-  const due = bills(db, user, date, addDays(date, 14)).reduce(
-    (sum, bill) => sum + bill.unfunded,
-    0,
-  );
+  // Cards with a balance falling due in the next two weeks.
+  const movements = accountMovements(db, user);
+  const due = listAccounts(db, user)
+    .filter(isCredit)
+    .reduce((sum, card) => {
+      const owed = accountFigures(card, movements, month).owed;
+      const next = cardDue(card, owed, date);
+      return next && next.daysLeft <= 14 ? sum + owed : sum;
+    }, 0);
   const target =
     state.profile.monthlyEssentials * state.profile.emergencyMonths;
   const activeGoal = state.goals.find(
@@ -28,7 +34,7 @@ export function financialInsights(
   const earlier = monthlySummary(db, user, completed.previousMonth);
   const insights: FinancialInsight[] = [];
   if (due > 0)
-    insights.push({ kind: "unfunded", amount: due, action: "/bills" });
+    insights.push({ kind: "cardDue", amount: due, action: "/accounts" });
   if (current.netCashFlow < 0)
     insights.push({
       kind: "negative",

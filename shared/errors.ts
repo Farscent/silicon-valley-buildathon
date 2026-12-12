@@ -181,6 +181,43 @@ export const errorMessages = {
     "Demo sedang penuh. Coba lagi nanti.",
     "The demo is full. Try again shortly.",
   ],
+  ACCOUNT_NOT_FOUND: ["Akun tidak ditemukan.", "The account was not found."],
+  ACCOUNT_ARCHIVED: [
+    "Akun ini sudah diarsipkan. Pulihkan dulu untuk memakainya.",
+    "This account is archived. Restore it before using it.",
+  ],
+  ACCOUNT_LIMIT: [
+    "Maksimal 20 akun aktif. Arsipkan akun yang tidak dipakai.",
+    "You can have up to 20 active accounts. Archive one you no longer use.",
+  ],
+  ACCOUNT_NOT_EMPTY: [
+    "Kosongkan saldo atau lunasi kartu ini sebelum mengarsipkannya.",
+    "Empty this balance or pay off this card before archiving it.",
+  ],
+  ACCOUNT_LAST: [
+    "Simpan setidaknya satu akun tunai, tabungan, atau debit yang aktif.",
+    "Keep at least one active cash, savings or debit account.",
+  ],
+  ACCOUNT_INSUFFICIENT: [
+    "Saldo akun asal belum cukup untuk pemindahan ini.",
+    "The source account does not have enough for this transfer.",
+  ],
+  CARD_NO_INCOME: [
+    "Pemasukan tidak dapat dicatat ke kartu kredit. Pilih akun tunai, tabungan, atau debit.",
+    "Income cannot be recorded to a credit card. Choose a cash, savings or debit account.",
+  ],
+  CARD_PAYMENT_EXCEEDS: [
+    "Pembayaran melebihi tagihan kartu yang tercatat.",
+    "The payment is more than the recorded card balance owed.",
+  ],
+  TRANSFER_INVALID: [
+    "Pilih dua akun berbeda. Kartu kredit hanya bisa menjadi tujuan pembayaran.",
+    "Choose two different accounts. A credit card can only receive a payment.",
+  ],
+  TRANSFER_NOT_FOUND: [
+    "Pemindahan tidak ditemukan.",
+    "The transfer was not found.",
+  ],
   GOAL_BELOW_SAVED: [
     "Target tidak boleh lebih kecil dari dana yang sudah terkumpul.",
     "The target cannot be less than the savings already recorded.",

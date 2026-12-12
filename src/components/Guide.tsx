@@ -351,6 +351,7 @@ export function HelpView({
         "plan",
         "goals",
         "bills",
+        "accounts",
         "analytics",
         "learn",
         "assistant",

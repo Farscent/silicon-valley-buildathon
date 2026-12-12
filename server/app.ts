@@ -52,6 +52,8 @@ import { ensureReservations, payment, planContext } from "./obligations.ts";
 import { today, validDate } from "../shared/dates.ts";
 import { installEducation, learningContext } from "./education.ts";
 import { installV2 } from "./v2.ts";
+import { installAccounts } from "./accounts.ts";
+import { resolveAccount } from "./account-store.ts";
 import { lessons } from "../shared/lessons.ts";
 import { normalizeLocale } from "../shared/locale.ts";
 import {
@@ -543,6 +545,15 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
         learning: db
           .prepare("SELECT * FROM learning_results WHERE user_id=?")
           .all(req.userId!),
+        moneyAccounts: db
+          .prepare("SELECT * FROM money_accounts WHERE user_id=?")
+          .all(req.userId!),
+        accountTransfers: db
+          .prepare("SELECT * FROM account_transfers WHERE user_id=?")
+          .all(req.userId!),
+        categoryLimits: db
+          .prepare("SELECT * FROM category_limits WHERE user_id=?")
+          .all(req.userId!),
       });
   });
   function command(
@@ -690,10 +701,17 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
         commandId: id,
         allocations: allocationAmounts.optional(),
         acknowledge: z.boolean().optional(),
+        accountId: id.optional(),
       })
       .parse(req.body);
     res.json(
       command(req, "income", input.commandId, (state) => {
+        const accountId = resolveAccount(
+          db,
+          req.userId!,
+          input.accountId,
+          "income",
+        );
         if (!state.onboarded)
           throw new HttpError(400, "Lengkapi profil terlebih dahulu.");
         if (state.revision !== input.revision)
@@ -764,6 +782,7 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
           plan,
           recommendation: recommended,
           context,
+          accountId,
           snapshotRevision: state.revision + 1,
         };
       }),
@@ -1040,6 +1059,7 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
           ])
           .optional(),
         billInstanceId: z.string().max(80).optional(),
+        accountId: id.optional(),
         revision: revision.optional(),
         adaptive: z.boolean().optional(),
         approveProtected: z.boolean().optional(),
@@ -1050,6 +1070,12 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
       .parse(req.body);
     res.json(
       command(req, "movement", input.commandId, (state) => {
+        const accountId = resolveAccount(
+          db,
+          req.userId!,
+          input.accountId,
+          "expense",
+        );
         if (input.adaptive && !input.billInstanceId) {
           assertRevision(state, input.revision ?? -1);
           if (
@@ -1069,7 +1095,7 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
           if (result.uncovered && !input.acceptUncovered)
             throw new DomainError("ACCEPT_UNCOVERED", 409);
           applyDeltas(state, result.deltas);
-          return { ...input, funding };
+          return { ...input, funding, accountId };
         }
         let reservationUsed = 0;
         if (input.billInstanceId) {
@@ -1095,7 +1121,9 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
             throw new HttpError(400, "Nominal melebihi saldo amplop.");
           applyDeltas(state, { [input.envelope]: -input.amount });
         }
-        return input.billInstanceId ? { ...input, reservationUsed } : input;
+        return input.billInstanceId
+          ? { ...input, accountId, reservationUsed }
+          : { ...input, accountId };
       }),
     );
   });
@@ -1211,6 +1239,7 @@ export function createApp(db: DatabaseSync, config: Config = {}) {
     res.json({ ok: true });
   });
   installV2(app, db, { load, command });
+  installAccounts(app, db, { load, command });
   installEducation(app, db, load);
   app.get("/api/ai/status", (_req, res) =>
     res.status(410).json({ error: { code: "FEATURE_RETIRED" } }),

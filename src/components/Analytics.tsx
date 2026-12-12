@@ -13,6 +13,7 @@ import { today } from "../../shared/dates";
 import { Link, navigate } from "../routes";
 import { VError, code, money } from "./UX";
 import { Button, Card } from "./ui/primitives";
+import { SpendingInsights } from "./Spending";
 import type { cashFlowYear } from "../../server/analytics";
 
 type CashFlow = ReturnType<typeof cashFlowYear>;
@@ -462,6 +463,7 @@ export function Analytics({
   });
   return (
     <div className="studio-analytics" data-chart-style={style}>
+      <SpendingInsights revision={revision} />
       <div className="studio-analytics-top">
         <div className="studio-chart-key">
           <span>
